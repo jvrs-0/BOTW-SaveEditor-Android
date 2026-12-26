@@ -12,8 +12,19 @@ const val HORSE_REINS = 0x6150c6be
 const val HORSE_NAMES = 0x7b74e117
 const val HORSE_MANES = 0x9c6cfd3f.toInt()
 const val HORSE_TYPES = 0xc247b696.toInt()
-private const val ITEMS = 0x5f283289
-private const val QUANTITY = 0x6a09fc59
+const val ITEMS = 0x5f283289
+const val QUANTITY = 0x6a09fc59
+
+// jenis dasar (ganjil); jenis larik = jenis dasar + 1
+const val BOOL = 1
+const val S32 = 3
+const val F32 = 5
+const val VEC2 = 7
+const val VEC3 = 9
+const val VEC4 = 11
+const val STR32 = 13
+const val STR64 = 15
+const val STR256 = 17
 
 /** Kategori yang punya modifier: hash flag dan hash nilainya. */
 val MODIFIERS = mapOf(

@@ -10,17 +10,6 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class Item(val id: String, val name: String, val category: String, val sheet: String, val icon: Int)
 
-// jenis dasar (ganjil); jenis larik = jenis dasar + 1
-const val BOOL = 1
-const val S32 = 3
-const val F32 = 5
-const val VEC2 = 7
-const val VEC3 = 9
-const val VEC4 = 11
-const val STR32 = 13
-const val STR64 = 15
-const val STR256 = 17
-
 class MasterKey(val hash: Int, val type: Int, val name: String) {
     val base = if (type % 2 == 0) type - 1 else type
     val isArray = type % 2 == 0
@@ -51,6 +40,16 @@ class GameData(private val context: Context) {
             Place(p.getLong(0).toInt(),
                 if (p.length() < 4) null else FloatArray(3) { p.getDouble(it + 1).toFloat() })
         }
+    }
+    /** Lokasi yang punya koordinat, dengan nama. Memuat data master: panggil dari thread latar. */
+    fun teleports(): List<Pair<String, FloatArray>> {
+        val names = master.associate { it.hash to it.name }
+        return places("locations").mapNotNull { p ->
+            val position = p.position ?: return@mapNotNull null
+            val name = (names[p.hash] ?: "?").removePrefix("Location_")
+                .replace(Regex("(?<=[a-z])(?=[A-Z0-9])"), " ").replace('_', ' ')
+            name to position
+        }.sortedBy { it.first }
     }
     /** Data editor master (besar): akses pertama harus dari thread latar. */
     val master by lazy {

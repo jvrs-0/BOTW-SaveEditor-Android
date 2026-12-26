@@ -1,5 +1,10 @@
 package io.github.jvrs0.botw
 
+import android.content.ClipData
+import android.content.Intent
+import androidx.core.content.FileProvider
+import org.json.JSONArray
+import org.json.JSONObject
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -26,6 +31,9 @@ class Loaded(
     val uri: Uri, val editor: Editor, val info: SaveInfo,
     val files: LinkedHashMap<String, ByteArray>?, val path: String?
 ) {
+    /** Isi saat dibuka (atau terakhir ditimpa), untuk ringkasan perubahan. */
+    var original = editor.snapshot()
+
     fun output() = if (files == null) editor.data.clone()
         else Zip.write(LinkedHashMap(files).apply { put(path!!, editor.data) })
 }
@@ -79,6 +87,39 @@ class MainActivity : ComponentActivity() {
 
     fun backups() = loaded?.let { storage.backups(extension(it)) }.orEmpty()
 
+    fun backupLabel(backup: java.io.File) = storage.label(backup)
+    fun renameBackup(backup: java.io.File, label: String) = storage.rename(backup, label)
+    fun deleteBackup(backup: java.io.File) = storage.delete(backup)
+
+    fun shareBackup(backup: java.io.File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", backup)
+            val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri("", uri)
+            startActivity(Intent.createChooser(send, tr("Bagikan backup", "Share backup")))
+        } catch (e: Exception) { message = tr("Gagal: ${e.message}", "Failed: ${e.message}") }
+    }
+
+    /** Set favorit disimpan per kategori sebagai JSON: {nama: [[id, jumlah, flag, nilai], ...]}. */
+    fun sets(category: String): Map<String, List<SetEntry>> {
+        val json = JSONObject(getSharedPreferences("sets", MODE_PRIVATE).getString(category, "{}")!!)
+        return json.keys().asSequence().sorted().associateWith { name ->
+            val a = json.getJSONArray(name)
+            (0 until a.length()).map { a.getJSONArray(it) }
+                .map { SetEntry(it.getString(0), it.getLong(1), it.getLong(2), it.getLong(3)) }
+        }
+    }
+
+    /** entries null = hapus set. */
+    fun saveSet(category: String, name: String, entries: List<SetEntry>?) {
+        val prefs = getSharedPreferences("sets", MODE_PRIVATE)
+        val json = JSONObject(prefs.getString(category, "{}")!!)
+        if (entries == null) json.remove(name)
+        else json.put(name, JSONArray(entries.map { JSONArray(listOf(it.id, it.quantity, it.flag, it.value)) }))
+        prefs.edit().putString(category, json.toString()).apply()
+    }
+
     /** Timpa file yang sedang dibuka dengan backup; isi sekarang di-backup dulu. */
     fun restore(backup: java.io.File) {
         val file = loaded ?: return
@@ -126,6 +167,7 @@ class MainActivity : ComponentActivity() {
     fun save(uri: Uri) = task {
         val file = loaded ?: error(tr("Buka ulang file save dulu", "Reopen the save file first"))
         withContext(Dispatchers.IO) { storage.write(uri, file.output()) }
+        if (uri == file.uri) file.original = file.editor.snapshot()
         message = tr("Tersimpan dan sudah diverifikasi", "Saved and verified")
     }
 

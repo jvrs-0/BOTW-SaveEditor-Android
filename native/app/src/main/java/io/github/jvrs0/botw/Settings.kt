@@ -30,13 +30,13 @@ fun Settings(app: MainActivity, onRestore: () -> Unit, onClose: () -> Unit) {
                 }
                 HorizontalDivider()
                 Text("Backup", style = MaterialTheme.typography.titleSmall)
-                Text(tr("Dibuat otomatis saat file dibuka. 20 terbaru disimpan di dalam app.",
-                    "Made automatically when a file is opened. The newest 20 are kept inside the app."),
+                Text(tr("Dibuat otomatis saat file dibuka. 20 terbaru disimpan di dalam app; yang diberi nama tidak terhapus otomatis.",
+                    "Made automatically when a file is opened. The newest 20 are kept inside the app; named ones are never auto-deleted."),
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onRestore, enabled = app.loaded != null && !app.busy) {
-                    Text(tr("Pulihkan backup", "Restore backup"))
+                    Text(tr("Kelola backup", "Manage backups"))
                 }
-                if (app.loaded == null) Text(tr("Buka file save dulu untuk memulihkan.", "Open a save file first to restore."),
+                if (app.loaded == null) Text(tr("Buka file save dulu untuk mengelola backup.", "Open a save file first to manage backups."),
                     style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text(tr("Tentang", "About"), style = MaterialTheme.typography.titleSmall)

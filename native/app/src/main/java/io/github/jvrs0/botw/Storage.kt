@@ -12,6 +12,16 @@ import java.io.IOException
 private const val LIMIT = 30_000_000
 
 class Storage(private val context: Context) {
+    private val labels = context.getSharedPreferences("backup_names", Context.MODE_PRIVATE)
+    fun label(backup: File) = labels.getString(backup.name, "").orEmpty()
+    fun rename(backup: File, label: String) {
+        labels.edit().apply { if (label.isBlank()) remove(backup.name) else putString(backup.name, label.trim()) }.apply()
+    }
+    fun delete(backup: File) {
+        backup.delete()
+        rename(backup, "")
+    }
+
     fun read(uri: Uri): ByteArray {
         val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
         return input.use {
@@ -43,7 +53,8 @@ class Storage(private val context: Context) {
         val name = "${System.currentTimeMillis()}-game_data.$extension"
         val dir = File(context.filesDir, "backups").apply { mkdirs() }
         File(dir, name).writeBytes(data)
-        dir.listFiles()?.sortedByDescending { it.name }?.drop(20)?.forEach { it.delete() }
+        // backup yang diberi nama tidak ikut terhapus otomatis
+        dir.listFiles()?.filter { label(it).isEmpty() }?.sortedByDescending { it.name }?.drop(20)?.forEach { it.delete() }
         if (Build.VERSION.SDK_INT < 29) {
             val external = context.getExternalFilesDir(null) ?: return false
             return runCatching { File(external, name).writeBytes(data) }.isSuccess

@@ -47,7 +47,6 @@ private val full = Modifier.fillMaxWidth()
 
 @Composable
 fun Screen(app: MainActivity) {
-    var confirm by remember { mutableStateOf(false) }
     var section by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf("weapons") }
     var horses by remember { mutableStateOf(false) }
@@ -57,8 +56,7 @@ fun Screen(app: MainActivity) {
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { it?.let { u -> app.save(u) } }
     val file = app.loaded
-    var backups by remember { mutableStateOf<List<File>?>(null) }
-    var chosen by remember { mutableStateOf<File?>(null) }
+    var manage by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var guide by remember { mutableStateOf(false) }
     fun open() = opener.launch(arrayOf("*/*"))
@@ -72,14 +70,7 @@ fun Screen(app: MainActivity) {
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
             GlassButton(Glyph.OPEN, tr("Buka", "Open"), enabled = !app.busy) { open() }
-            if (file != null) Box {
-                GlassButton(Glyph.SAVE, tr("Simpan", "Save"), primary = true, enabled = !app.busy) { saving = true }
-                DropdownMenu(saving, { saving = false }) {
-                    DropdownMenuItem({ Text(tr("Simpan sebagai", "Save as")) },
-                        { saving = false; saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") })
-                    DropdownMenuItem({ Text(tr("Timpa", "Overwrite")) }, { saving = false; confirm = true })
-                }
-            }
+            if (file != null) GlassButton(Glyph.SAVE, tr("Simpan", "Save"), primary = true, enabled = !app.busy) { saving = true }
             GlassButton(Glyph.SETTINGS, tr("Pengaturan", "Settings")) { settings = true }
             if (file == null) GlassButton(Glyph.INFO, tr("Panduan", "Guide")) { guide = true }
         }
@@ -99,7 +90,7 @@ fun Screen(app: MainActivity) {
                 key(file, section, category, horses) {
                     when (section) {
                         0 -> Stats(app.game, file.editor)
-                        1 -> Items(app.game, file.editor, category)
+                        1 -> Items(app, file.editor, category)
                         2 -> if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
                         else -> Master(app.game, file.editor)
                     }
@@ -130,35 +121,16 @@ fun Screen(app: MainActivity) {
             confirmButton = { TextButton({ app.pending = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
-    if (settings) Settings(app, onRestore = { settings = false; backups = app.backups() }) { settings = false }
-    backups?.let { list ->
-        AlertDialog(
-            onDismissRequest = { backups = null },
-            title = { Text(tr("Pilih backup", "Pick a backup")) },
-            text = {
-                if (list.isEmpty()) Text(tr("Belum ada backup", "No backups yet"))
-                else LazyColumn { items(list) { TextButton({ chosen = it; backups = null }) { Text(time(it)) } } }
-            },
-            confirmButton = { TextButton({ backups = null }) { Text(tr("Batal", "Cancel")) } }
-        )
+    if (settings) Settings(app, onRestore = { settings = false; manage = true }) { settings = false }
+    if (manage) BackupManager(app) { manage = false }
+    if (saving) app.loaded?.let { f ->
+        SaveDialog(app, f, onDismiss = { saving = false },
+            onSaveAs = { saving = false; saver.launch(if (f.files == null) "game_data.sav" else "save-edit.zip") },
+            onOverwrite = { saving = false; app.save(f.uri) })
     }
-    chosen?.let { backup ->
-        AlertDialog(
-            onDismissRequest = { chosen = null },
-            text = { Text(tr("Timpa file yang dibuka dengan backup ${time(backup)}? Perubahan yang belum disimpan hilang.", "Overwrite the open file with the ${time(backup)} backup? Unsaved changes will be lost.")) },
-            confirmButton = { TextButton({ chosen = null; app.restore(backup) }) { Text(tr("Pulihkan", "Restore")) } },
-            dismissButton = { TextButton({ chosen = null }) { Text(tr("Batal", "Cancel")) } }
-        )
-    }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        text = { Text(tr("Timpa file asli?", "Overwrite the original file?")) },
-        confirmButton = { TextButton({ confirm = false; app.loaded?.let { app.save(it.uri) } }) { Text(tr("Timpa", "Overwrite")) } },
-        dismissButton = { TextButton({ confirm = false }) { Text(tr("Batal", "Cancel")) } }
-    )
 }
 
-private fun time(backup: File) = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US)
+fun time(backup: File) = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US)
     .format(Date(backup.name.substringBefore('-').toLong()))
 
 /** Kolom angka; hanya menulis ke save kalau isinya valid. */
@@ -205,6 +177,7 @@ private fun real(text: String, range: ClosedFloatingPointRange<Float>, write: (F
 private fun Stats(game: GameData, e: Editor) {
     var version by remember { mutableIntStateOf(0) }
     var undo by remember { mutableStateOf<ByteArray?>(null) }
+    var teleport by remember { mutableStateOf(false) }
 
     fun preset(change: () -> Unit) {
         undo = e.snapshot()
@@ -247,7 +220,10 @@ private fun Stats(game: GameData, e: Editor) {
                 if (e.has(HEARTS)) Hearts(e)
                 if (e.has(STAMINA)) Stamina(e)
                 if (e.has(POSITION)) GlassCard(full) {
-                    Text(tr("Koordinat Link", "Link's coordinates"), color = Muted)
+                    Row(full, Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text(tr("Koordinat Link", "Link's coordinates"), color = Muted)
+                        GlassChip("Teleport", tint = Gold) { teleport = true }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("X", "Y", "Z").forEachIndexed { i, axis ->
@@ -257,6 +233,11 @@ private fun Stats(game: GameData, e: Editor) {
                 }
             }
         }
+    }
+
+    if (teleport) Teleport(game, onClose = { teleport = false }) { position ->
+        preset { position.forEachIndexed { i, v -> e.setFloat(POSITION, v, i) } }
+        teleport = false
     }
 }
 
@@ -296,12 +277,14 @@ private fun World(game: GameData, e: Editor) {
     var result by remember { mutableStateOf("") }
     var limit by remember { mutableStateOf("100") }
     var pins by remember { mutableIntStateOf(e.pinCount()) }
+    var revision by remember { mutableIntStateOf(0) }
 
     fun run(action: () -> String) {
         val before = e.snapshot()
         result = action()
         pins = e.pinCount()
         undo = before
+        revision++
     }
     // jenis, nama Indonesia, nama Inggris, ikon pin (sama dengan app lama)
     val kinds = listOf(
@@ -314,11 +297,14 @@ private fun World(game: GameData, e: Editor) {
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
+            Progress(game, e, kinds.map { it[0] to tr(it[1], it[2]) }, revision)
+        }
+        item {
             GlassCard(full) {
                 Text(tr("Pin di peta", "Map pins") + ": $pins/100")
                 if (result.isNotEmpty()) Text(result)
                 undo?.let { old ->
-                    TextButton({ e.restore(old); pins = e.pinCount(); undo = null; result = "" }) { Text(tr("Batalkan", "Undo")) }
+                    TextButton({ e.restore(old); pins = e.pinCount(); undo = null; result = ""; revision++ }) { Text(tr("Batalkan", "Undo")) }
                 }
                 OutlinedTextField(limit, { limit = it }, full, singleLine = true,
                     label = { Text(tr("Maks pin sekali pasang", "Max pins to add")) },
@@ -472,7 +458,9 @@ private fun TextChoice(options: List<Pair<String, String>>, initial: String, pic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Items(game: GameData, e: Editor, category: String) {
+private fun Items(app: MainActivity, e: Editor, category: String) {
+    val game = app.game
+    var favorites by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var search by remember { mutableStateOf("") }
@@ -529,6 +517,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
             if (category != "other") GlassChip(if (category == "clothes") tr("Semua pakaian", "All armor") else tr("Isi maksimal", "Max all"), tint = Gold) {
                 undo = e.snapshot(); fill(); version++
             }
+            if (category in SET_CATEGORIES) GlassChip(tr("Set favorit", "Favorite sets")) { favorites = true }
             undo?.let { old -> GlassChip(tr("Batalkan", "Undo"), true) { e.restore(old); undo = null; selected = null; version++ } }
         }
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(),
@@ -550,6 +539,14 @@ private fun Items(game: GameData, e: Editor, category: String) {
                     Alignment.Center) { Text(tr("+ Tambah", "+ Add"), color = Cyan) }
             }
         }
+    }
+
+    if (favorites) SetsDialog(app, e, category, onClose = { favorites = false }) { entries ->
+        undo = e.snapshot()
+        e.applySet(category, entries) { game.item(it).category }
+        selected = null
+        version++
+        favorites = false
     }
 
     selected?.takeIf { it in shown }?.let { i ->

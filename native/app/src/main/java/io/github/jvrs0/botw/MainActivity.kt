@@ -45,7 +45,28 @@ class MainActivity : ComponentActivity() {
         return Loaded(uri, Editor(data.clone(), info), info, files, path)
     }
 
-    fun open(uri: Uri) = task {
+    fun open(uri: Uri) = task { load(uri) }
+
+    private fun extension(file: Loaded) = if (file.files == null) "sav" else "zip"
+
+    fun backups() = loaded?.let { storage.backups(extension(it)) }.orEmpty()
+
+    /** Timpa file yang sedang dibuka dengan backup; isi sekarang di-backup dulu. */
+    fun restore(backup: java.io.File) {
+        val file = loaded ?: return
+        task {
+            withContext(Dispatchers.IO) {
+                // baca dulu: backup baru bisa menghapus backup tertua
+                val data = backup.readBytes()
+                storage.backup(storage.read(file.uri), extension(file))
+                storage.write(file.uri, data)
+            }
+            load(file.uri)
+            message = "Backup dipulihkan"
+        }
+    }
+
+    private suspend fun load(uri: Uri) {
         loaded = null
         pending = null
         // siapkan ikon di latar belakang selagi file dibuka
@@ -66,7 +87,6 @@ class MainActivity : ComponentActivity() {
             val next = Pending(uri, files, slots)
             if (slots.size == 1) select(next, slots[0]) else pending = next
         }
-        Unit
     }
 
     fun select(from: Pending, path: String) {

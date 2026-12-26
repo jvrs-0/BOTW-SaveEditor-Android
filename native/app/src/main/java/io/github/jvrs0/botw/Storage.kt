@@ -34,6 +34,10 @@ class Storage(private val context: Context) {
         if (!read(uri).contentEquals(data)) throw IOException("Hasil tulis berbeda dengan data")
     }
 
+    /** Backup internal, terbaru dulu. */
+    fun backups(extension: String): List<File> = File(context.filesDir, "backups").listFiles()
+        ?.filter { it.name.endsWith(".$extension") }?.sortedByDescending { it.name }.orEmpty()
+
     /** Salinan internal wajib berhasil. Mengembalikan true jika salinan di Download juga berhasil. */
     fun backup(data: ByteArray, extension: String): Boolean {
         val name = "${System.currentTimeMillis()}-game_data.$extension"

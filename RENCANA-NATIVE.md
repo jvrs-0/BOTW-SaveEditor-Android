@@ -97,3 +97,4 @@ Satu perubahan per uji, selalu dari save asli yang sama.
 ## Catatan push
 - 2026-12-27 01:09: perbaikan delay, build release
 - 2026-12-27 01:15: 0.2.3 aman di HP, delay hilang
+- 2026-12-27 01:22: 0.4.0 pulihkan backup, tambah item, ikon warna, edit massal (belum diuji)

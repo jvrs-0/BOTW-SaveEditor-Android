@@ -18,6 +18,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
     "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya")
@@ -32,6 +36,8 @@ fun Screen(app: MainActivity) {
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { it?.let { u -> app.save(u) } }
     val file = app.loaded
+    var backups by remember { mutableStateOf<List<File>?>(null) }
+    var chosen by remember { mutableStateOf<File?>(null) }
 
     Column(Modifier.safeDrawingPadding().padding(horizontal = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -44,7 +50,10 @@ fun Screen(app: MainActivity) {
         if (app.busy) LinearProgressIndicator(full)
         Text(app.message, style = MaterialTheme.typography.bodySmall)
         if (file != null) {
-            Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "")
+            Row(full, verticalAlignment = Alignment.CenterVertically) {
+                Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "", Modifier.weight(1f))
+                TextButton({ backups = app.backups() }, enabled = !app.busy) { Text("Pulihkan backup") }
+            }
             ScrollableTabRow(tab, edgePadding = 0.dp) {
                 TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t.second) }) }
             }
@@ -61,6 +70,25 @@ fun Screen(app: MainActivity) {
             confirmButton = { TextButton({ app.pending = null }) { Text("Batal") } }
         )
     }
+    backups?.let { list ->
+        AlertDialog(
+            onDismissRequest = { backups = null },
+            title = { Text("Pilih backup") },
+            text = {
+                if (list.isEmpty()) Text("Belum ada backup")
+                else LazyColumn { items(list) { TextButton({ chosen = it; backups = null }) { Text(time(it)) } } }
+            },
+            confirmButton = { TextButton({ backups = null }) { Text("Batal") } }
+        )
+    }
+    chosen?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { chosen = null },
+            text = { Text("Timpa file yang dibuka dengan backup ${time(backup)}? Perubahan yang belum disimpan hilang.") },
+            confirmButton = { TextButton({ chosen = null; app.restore(backup) }) { Text("Pulihkan") } },
+            dismissButton = { TextButton({ chosen = null }) { Text("Batal") } }
+        )
+    }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         text = { Text("Timpa file asli?") },
@@ -68,6 +96,9 @@ fun Screen(app: MainActivity) {
         dismissButton = { TextButton({ confirm = false }) { Text("Batal") } }
     )
 }
+
+private fun time(backup: File) = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US)
+    .format(Date(backup.name.substringBefore('-').toLong()))
 
 /** Kolom angka; hanya menulis ke save kalau isinya valid. */
 @Composable
@@ -113,6 +144,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var search by remember { mutableStateOf("") }
+    var undo by remember { mutableStateOf<ByteArray?>(null) }
     val all = remember(version) { e.items() }
     // indeks item di save; urutannya dalam kategori menentukan indeks modifier
     val shown = remember(all) { all.indices.filter { game.item(all[it]).category == category } }
@@ -122,17 +154,55 @@ private fun Items(game: GameData, e: Editor, category: String) {
             .withIndex().associate { (n, i) -> i to n }
     }
 
+    fun add(id: String) {
+        val arrow = id.endsWith("Arrow") || id.endsWith("Arrow_A")
+        val start = when {
+            category == "clothes" -> 0L
+            category in MODIFIERS && !arrow -> 1000L
+            else -> 1L
+        }
+        if (!e.addItem(id, start)) return
+        // bersihkan modifier lama di posisi item baru
+        val n = e.items().indices.filter {
+            val other = e.items()[it]
+            game.item(other).category == category && (category != "bows" || other.startsWith("Weapon_"))
+        }.indexOf(e.items().lastIndex)
+        MODIFIERS[category]?.let { (flags, values) ->
+            if (n >= 0 && e.has(flags) && e.has(values)) { e.setU32(flags, 0, n); e.setU32(values, 0, n) }
+        }
+    }
+
+    fun fill() {
+        if (category == "clothes") {
+            val owned = shown.map { game.item(all[it]).name.substringBefore(" ★") }.toMutableSet()
+            game.items.values.filter { it.category == "clothes" }.forEach {
+                if ('★' !in it.name && '?' !in it.name && "Divine Helm" !in it.name && owned.add(it.name)) add(it.id)
+            }
+        } else shown.forEach {
+            val arrow = all[it].endsWith("Arrow") || all[it].endsWith("Arrow_A")
+            e.setQuantity(it, if (category in MODIFIERS && !arrow) 6553500L else 999L)
+        }
+    }
+
+    Column {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton({ undo = e.snapshot(); search = ""; editing = -1 }) { Text("Tambah item") }
+        if (category != "other") TextButton({ undo = e.snapshot(); fill(); version++ }) {
+            Text(if (category == "clothes") "Semua pakaian" else "Isi maksimal")
+        }
+        undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text("Batalkan") } }
+    }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(shown, key = { "$it-${all[it]}" }, contentType = { category }) { i ->
+        items(shown, key = { "$version-$it-${all[it]}" }, contentType = { category }) { i ->
             val item = game.item(all[i])
+            var color by remember { mutableLongStateOf(if (category == "clothes") e.quantity(i) else 0L) }
             Card(full) {
                 Column(Modifier.padding(10.dp)) {
                     Row(full.clickable { search = ""; editing = i }, verticalAlignment = Alignment.CenterVertically) {
-                        ItemIcon(game, item, 0)
+                        ItemIcon(game, item, color.toInt())
                         Text("#$i ${item.name}", Modifier.padding(start = 8.dp))
                     }
                     if (category == "clothes") {
-                        var color by remember { mutableLongStateOf(e.quantity(i)) }
                         Choice(game.dyes, color) { color = it; e.setQuantity(i, it) }
                     }
                     else {
@@ -161,6 +231,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
             }
         }
     }
+    }
 
     editing?.let { index ->
         val found = game.items.values.filter { it.category == category && it.name.contains(search, true) }.sortedBy { it.name }
@@ -170,7 +241,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
             text = {
                 LazyColumn {
                     items(found, key = { it.id }) {
-                        Row(full.clickable { e.setItemName(index, it.id); version++; editing = null }.padding(vertical = 6.dp),
+                        Row(full.clickable { if (index < 0) add(it.id) else e.setItemName(index, it.id); version++; editing = null }.padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             ItemIcon(game, it, 0)
                             Text(it.name, Modifier.padding(start = 8.dp))
@@ -203,7 +274,9 @@ private fun ItemIcon(game: GameData, item: Item, dye: Int) {
     Canvas(Modifier.size(48.dp)) {
         if (item.icon < 0) return@Canvas
         val image = sheet ?: return@Canvas
-        val n = item.icon + if (item.id.startsWith("Armor_") && dye in 1..15) dye else 0
+        // hanya ikon sampai batas ini yang punya 15 varian warna
+        val last = mapOf("Armor_Head" to 272, "Armor_Upper" to 240, "Armor_Lower" to 256)[item.sheet] ?: -1
+        val n = item.icon + if (item.icon <= last && dye in 1..15) dye else 0
         drawImage(image, srcOffset = IntOffset(n % 16 * 64, n / 16 * 64), srcSize = IntSize(64, 64),
             dstSize = IntSize(size.width.toInt(), size.height.toInt()))
     }

@@ -53,6 +53,18 @@ class Editor(val data: ByteArray, info: SaveInfo) {
         if (!has(ITEMS) || !has(QUANTITY)) emptyList()
         else (0 until 420).asSequence().map(::itemName).takeWhile { it.isNotEmpty() }.toList()
 
+    /** Tambah di urutan terakhir; false jika daftar penuh. */
+    fun addItem(id: String, quantity: Long): Boolean {
+        val n = items().size
+        if (!has(ITEMS) || !has(QUANTITY) || n >= 420) return false
+        setItemName(n, id)
+        setQuantity(n, quantity)
+        return true
+    }
+
+    fun snapshot() = data.clone()
+    fun restore(old: ByteArray) { old.copyInto(data); names = null }
+
     fun quantity(i: Int) = u32(QUANTITY, i)
     fun setQuantity(i: Int, value: Long) = setU32(QUANTITY, value, i)
 }

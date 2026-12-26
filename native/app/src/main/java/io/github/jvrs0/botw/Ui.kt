@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 
 private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
-    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda")
+    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda", "world" to "Peta")
 private val MASTER = Regex("Weapon_Sword_07\\d")
 private val full = Modifier.fillMaxWidth()
 
@@ -64,6 +64,7 @@ fun Screen(app: MainActivity) {
                 when (TABS[tab].first) {
                     "stats" -> Stats(app.game, file.editor)
                     "horses" -> Horses(app.game, file.editor)
+                    "world" -> World(app.game, file.editor)
                     else -> Items(app.game, file.editor, TABS[tab].first)
                 }
             }
@@ -175,6 +176,65 @@ private fun Stats(game: GameData, e: Editor) {
                 if (e.has(STAMINA)) Field(tr("Stamina (1000 = 1 roda, maks 3000)", "Stamina (1000 = 1 wheel, max 3000)"), e.float(STAMINA).toString(), true) { s -> real(s, 1000f..3000f) { e.setFloat(STAMINA, it) } }
                 if (e.has(POSITION)) listOf("X", "Y", "Z").forEachIndexed { i, axis ->
                     Field(tr("Koordinat", "Coordinate") + " $axis", e.float(POSITION, i).toString(), true) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun World(game: GameData, e: Editor) {
+    var undo by remember { mutableStateOf<ByteArray?>(null) }
+    var result by remember { mutableStateOf("") }
+    var limit by remember { mutableStateOf("100") }
+    var pins by remember { mutableIntStateOf(e.pinCount()) }
+
+    fun run(action: () -> String) {
+        val before = e.snapshot()
+        result = action()
+        pins = e.pinCount()
+        undo = before
+    }
+    // jenis, nama Indonesia, nama Inggris, ikon pin (sama dengan app lama)
+    val kinds = listOf(
+        listOf("koroks", "Korok", "Koroks", "34"),
+        listOf("locations", "Lokasi", "Locations", "31"),
+        listOf("hinox", "Hinox", "Hinox", "33"),
+        listOf("talus", "Talus", "Talus", "29"),
+        listOf("molduga", "Molduga", "Molduga", "32")
+    )
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Column {
+                Text(tr("Pin di peta", "Map pins") + ": $pins/100")
+                if (result.isNotEmpty()) Text(result)
+                undo?.let { old ->
+                    TextButton({ e.restore(old); pins = e.pinCount(); undo = null; result = "" }) { Text(tr("Batalkan", "Undo")) }
+                }
+                OutlinedTextField(limit, { limit = it }, full, singleLine = true,
+                    label = { Text(tr("Maks pin sekali pasang", "Max pins to add")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                kinds.forEach { (kind, id, en, icon) ->
+                    val name = tr(id, en)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton({
+                            run {
+                                val n = e.addPins(game.places(kind), icon.toInt(), limit.toIntOrNull()?.coerceIn(0, 100) ?: 0)
+                                "$n " + tr("pin ditambahkan", "pins added") + " ($name)"
+                            }
+                        }) { Text("Pin $name") }
+                        TextButton({
+                            run {
+                                val places = game.places(kind)
+                                val n = if (kind == "koroks") e.unlockKoroks(places) else e.mark(places)
+                                "$n $name " + tr("ditandai selesai", "marked done")
+                            }
+                        }) { Text(tr("Selesaikan semua", "Complete all")) }
+                    }
+                }
+                OutlinedButton({ run { e.clearPins(); tr("Semua pin dihapus", "All pins cleared") } }, full) {
+                    Text(tr("Hapus semua pin", "Clear all pins"))
                 }
             }
         }

@@ -30,6 +30,13 @@ class Editor(val data: ByteArray, info: SaveInfo) {
     }
 
     fun has(hash: Int) = hash in offsets
+    /** Panjang larik: banyaknya rekaman berurutan dengan hash yang sama. */
+    fun size(hash: Int): Int {
+        var p = (offsets[hash] ?: return 0) - 4
+        var n = 0
+        while (p + 8 <= data.size && buf.getInt(p) == hash) { n++; p += 8 }
+        return n
+    }
     private fun at(hash: Int, index: Int) = offsets.getValue(hash) + index * 8
     fun u32(hash: Int, i: Int = 0) = buf.getInt(at(hash, i)).toLong() and 0xffffffffL
     fun setU32(hash: Int, value: Long, i: Int = 0) { buf.putInt(at(hash, i), value.toInt()) }

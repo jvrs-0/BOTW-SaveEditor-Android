@@ -23,6 +23,12 @@ class GameData(private val context: Context) {
     fun horse(kind: String) = json.getJSONObject("horse").getJSONArray(kind).let { a ->
         (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } }
     }
+    fun places(kind: String) = json.getJSONObject("world").getJSONArray(kind).let { a ->
+        (0 until a.length()).map { a.getJSONArray(it) }.map { p ->
+            Place(p.getLong(0).toInt(),
+                if (p.length() < 4) null else FloatArray(3) { p.getDouble(it + 1).toFloat() })
+        }
+    }
     private fun pairs(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getLong(0) to p.getString(1) } }
 
     private val sheets = ConcurrentHashMap<String, ImageBitmap>()

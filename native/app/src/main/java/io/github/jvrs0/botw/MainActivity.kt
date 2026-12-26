@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
         }
         applyStatusBar()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = Glassy) {
                 Surface(Modifier.fillMaxSize()) { Screen(this) }
             }
         }

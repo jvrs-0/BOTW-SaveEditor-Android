@@ -3,6 +3,15 @@ package io.github.jvrs0.botw
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +21,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -23,15 +37,21 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
-    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda", "world" to "Peta", "master" to "Master")
+private val SECTIONS = listOf("Statistik" to "Stats", "Inventaris" to "Inventory", "Dunia" to "World", "Lanjutan" to "Advanced")
+private val CATEGORIES = listOf(
+    Triple("weapons", "Senjata", "Weapons"), Triple("bows", "Busur", "Bows"), Triple("shields", "Perisai", "Shields"),
+    Triple("clothes", "Pakaian", "Armor"), Triple("materials", "Bahan", "Materials"), Triple("food", "Makanan", "Food"),
+    Triple("other", "Lainnya", "Other"))
 private val MASTER = Regex("Weapon_Sword_07\\d")
 private val full = Modifier.fillMaxWidth()
 
 @Composable
 fun Screen(app: MainActivity) {
     var confirm by remember { mutableStateOf(false) }
-    var tab by remember { mutableIntStateOf(0) }
+    var section by remember { mutableIntStateOf(0) }
+    var category by remember { mutableStateOf("weapons") }
+    var horses by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> app.open(u) } }
     val saver = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -40,31 +60,59 @@ fun Screen(app: MainActivity) {
     var backups by remember { mutableStateOf<List<File>?>(null) }
     var chosen by remember { mutableStateOf<File?>(null) }
     var settings by remember { mutableStateOf(false) }
+    fun open() = opener.launch(arrayOf("*/*"))
 
-    Column(Modifier.safeDrawingPadding().padding(horizontal = 12.dp)) {
-        TextButton({ settings = true }, Modifier.align(Alignment.End)) { Text(tr("Pengaturan", "Settings")) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ opener.launch(arrayOf("*/*")) }, enabled = !app.busy) { Text(tr("Buka", "Open")) }
-            if (file != null) {
-                Button({ saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") }, enabled = !app.busy) { Text(tr("Simpan sebagai", "Save as")) }
-                OutlinedButton({ confirm = true }, enabled = !app.busy) { Text(tr("Timpa", "Overwrite")) }
+    Column(Modifier.fillMaxSize().glassBackground().safeDrawingPadding()) {
+        Row(full.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("BOTW Toolbox", style = MaterialTheme.typography.titleLarge)
+                val info = file?.let { "${it.info.console} · ${it.info.version}" + if (it.info.modded) " (mod)" else "" }
+                Text(listOfNotNull(info, app.message.ifEmpty { null }).joinToString(" · "),
+                    color = Muted, style = MaterialTheme.typography.bodySmall)
             }
+            GlassButton(Glyph.OPEN, tr("Buka", "Open"), enabled = !app.busy) { open() }
+            if (file != null) Box {
+                GlassButton(Glyph.SAVE, tr("Simpan", "Save"), primary = true, enabled = !app.busy) { saving = true }
+                DropdownMenu(saving, { saving = false }) {
+                    DropdownMenuItem({ Text(tr("Simpan sebagai", "Save as")) },
+                        { saving = false; saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") })
+                    DropdownMenuItem({ Text(tr("Timpa", "Overwrite")) }, { saving = false; confirm = true })
+                }
+            }
+            GlassButton(Glyph.SETTINGS, tr("Pengaturan", "Settings")) { settings = true }
         }
         if (app.busy) LinearProgressIndicator(full)
-        Text(app.message, style = MaterialTheme.typography.bodySmall)
-        if (file != null) {
-            Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "")
-            ScrollableTabRow(tab, edgePadding = 0.dp) {
-                TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(if (english) t.first.replaceFirstChar { it.uppercase() } else t.second) }) }
+        if (file == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                if (!app.busy) GlassChip(tr("Buka save", "Open save"), selected = true) { open() }
             }
-            // key: kolom dan posisi scroll dibuat ulang saat file atau tab berganti
-            key(file, tab) {
-                when (TABS[tab].first) {
-                    "stats" -> Stats(app.game, file.editor)
-                    "horses" -> Horses(app.game, file.editor)
-                    "world" -> World(app.game, file.editor)
-                    "master" -> Master(app.game, file.editor)
-                    else -> Items(app.game, file.editor, TABS[tab].first)
+        } else {
+            Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (section == 1) ChipRow {
+                    CATEGORIES.forEach { (key, id, en) -> GlassChip(tr(id, en), category == key) { category = key } }
+                }
+                if (section == 2) ChipRow {
+                    GlassChip(tr("Peta", "Map"), !horses) { horses = false }
+                    GlassChip(tr("Kuda", "Horses"), horses) { horses = true }
+                }
+                // key: isi dan posisi scroll dibuat ulang saat file atau halaman berganti
+                key(file, section, category, horses) {
+                    when (section) {
+                        0 -> Stats(app.game, file.editor)
+                        1 -> Items(app.game, file.editor, category)
+                        2 -> if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
+                        else -> Master(app.game, file.editor)
+                    }
+                }
+            }
+            Row(full.glass(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))) {
+                SECTIONS.forEachIndexed { i, (id, en) ->
+                    Column(Modifier.weight(1f).clickable { section = i }.padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(36.dp, 4.dp).background(if (section == i) Cyan else Color.Transparent, RoundedCornerShape(2.dp)))
+                        Spacer(Modifier.height(8.dp))
+                        Text(tr(id, en), color = if (section == i) Cyan else Muted, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
@@ -111,12 +159,30 @@ private fun time(backup: File) = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.
 
 /** Kolom angka; hanya menulis ke save kalau isinya valid. */
 @Composable
-private fun Field(label: String, initial: String, decimal: Boolean = false, apply: (String) -> Boolean) {
+private fun Field(label: String, initial: String, decimal: Boolean = false, modifier: Modifier = full,
+                  color: Color = Color.Unspecified, big: Boolean = false, apply: (String) -> Boolean) {
     var text by remember { mutableStateOf(initial) }
     var bad by remember { mutableStateOf(false) }
-    OutlinedTextField(text, { text = it; bad = !apply(it) }, full, label = { Text(label) }, isError = bad,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Text else KeyboardType.Number))
+    val ink = when {
+        bad -> MaterialTheme.colorScheme.error
+        color != Color.Unspecified -> color
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.bodyLarge
+    BasicTextField(text, { text = it; bad = !apply(it) }, modifier, singleLine = true,
+        textStyle = style.copy(color = ink), cursorBrush = SolidColor(Cyan),
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Text else KeyboardType.Number),
+        decorationBox = { inner ->
+            Column(Modifier.glass(RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(label, color = if (bad) ink else Muted, style = MaterialTheme.typography.bodySmall)
+                inner()
+            }
+        })
+}
+
+@Composable
+private fun ChipRow(content: @Composable RowScope.() -> Unit) {
+    Row(full.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), content = content)
 }
 
 private fun whole(text: String, range: LongRange, write: (Long) -> Unit): Boolean {
@@ -161,24 +227,62 @@ private fun Stats(game: GameData, e: Editor) {
         }
     )
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Column {
-                presets.forEach { (label, change) -> OutlinedButton({ preset(change) }, full) { Text(label) } }
-                undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text(tr("Batalkan preset", "Undo preset")) } }
+            ChipRow {
+                undo?.let { old -> GlassChip(tr("Batalkan preset", "Undo preset"), true) { e.restore(old); undo = null; version++ } }
+                presets.forEach { (label, change) -> GlassChip(label, tint = Gold) { preset(change) } }
             }
         }
         item(key = version) {
-            Column {
-                if (e.has(RUPEES)) Field(tr("Rupee (maks 999999)", "Rupees (max 999999)"), e.u32(RUPEES).toString()) { s -> whole(s, 0L..999999L) { e.setU32(RUPEES, it) } }
-                if (e.has(MONS)) Field(tr("Mon (maks 999999)", "Mons (max 999999)"), e.u32(MONS).toString()) { s -> whole(s, 0L..999999L) { e.setU32(MONS, it) } }
-                if (e.has(HEARTS)) Field(tr("Hati, dalam seperempat (4 = 1 hati, maks 120)", "Hearts in quarters (4 = 1 heart, max 120)"), e.u32(HEARTS).toString()) { s -> whole(s, 4L..120L) { e.setU32(HEARTS, it) } }
-                if (e.has(STAMINA)) Field(tr("Stamina (1000 = 1 roda, maks 3000)", "Stamina (1000 = 1 wheel, max 3000)"), e.float(STAMINA).toString(), true) { s -> real(s, 1000f..3000f) { e.setFloat(STAMINA, it) } }
-                if (e.has(POSITION)) listOf("X", "Y", "Z").forEachIndexed { i, axis ->
-                    Field(tr("Koordinat", "Coordinate") + " $axis", e.float(POSITION, i).toString(), true) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (e.has(RUPEES)) Field("Rupee", e.u32(RUPEES).toString(), modifier = Modifier.weight(1f), color = Gold, big = true) { s -> whole(s, 0L..999999L) { e.setU32(RUPEES, it) } }
+                    if (e.has(MONS)) Field("Mon", e.u32(MONS).toString(), modifier = Modifier.weight(1f), big = true) { s -> whole(s, 0L..999999L) { e.setU32(MONS, it) } }
+                }
+                if (e.has(HEARTS)) Hearts(e)
+                if (e.has(STAMINA)) Stamina(e)
+                if (e.has(POSITION)) GlassCard(full) {
+                    Text(tr("Koordinat Link", "Link's coordinates"), color = Muted)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("X", "Y", "Z").forEachIndexed { i, axis ->
+                            Field(axis, e.float(POSITION, i).toString(), true, Modifier.weight(1f)) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Hearts(e: Editor) {
+    var quarters by remember { mutableLongStateOf(e.u32(HEARTS)) }
+    fun change(by: Long) {
+        quarters = (quarters + by).coerceIn(4L, 120L)
+        e.setU32(HEARTS, quarters)
+    }
+    fun hearts(q: Long) = if (q % 4 == 0L) "${q / 4}" else "${q / 4f}"
+    Row(full.glass().padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Hati", "Hearts"), color = Muted)
+            Text("${hearts(quarters)} " + tr("dari 30", "of 30"), style = MaterialTheme.typography.headlineSmall)
+        }
+        GlassButton(Glyph.MINUS, tr("Kurangi hati", "Remove a heart")) { change(-4) }
+        GlassButton(Glyph.PLUS, tr("Tambah hati", "Add a heart")) { change(4) }
+    }
+}
+
+@Composable
+private fun Stamina(e: Editor) {
+    var value by remember { mutableFloatStateOf(e.float(STAMINA)) }
+    GlassCard(full) {
+        Text("Stamina · ${"%.1f".format(value / 1000f)} " + tr("roda", "wheels"), color = Muted)
+        // langkah 200 = seperlima roda
+        Slider(value.coerceIn(1000f, 3000f), { value = (it / 200f).roundToInt() * 200f; e.setFloat(STAMINA, value) },
+            valueRange = 1000f..3000f,
+            colors = SliderDefaults.colors(thumbColor = Green, activeTrackColor = Green))
     }
 }
 
@@ -204,9 +308,9 @@ private fun World(game: GameData, e: Editor) {
         listOf("molduga", "Molduga", "Molduga", "32")
     )
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Column {
+            GlassCard(full) {
                 Text(tr("Pin di peta", "Map pins") + ": $pins/100")
                 if (result.isNotEmpty()) Text(result)
                 undo?.let { old ->
@@ -275,7 +379,7 @@ private fun Master(game: GameData, e: Editor) {
             Text("${list.size} " + tr("data", "entries"), style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { "$version-${it.key.hash}-${it.index}" }, contentType = { it.key.base }) { row ->
-                    Column(full) {
+                    GlassCard(full) {
                         Text(row.label)
                         MasterValue(e, row) { changed = true }
                     }
@@ -327,10 +431,9 @@ private fun Horses(game: GameData, e: Editor) {
             (0 until 6).filter { e.text(HORSE_TYPES, it).isNotEmpty() } else emptyList()
     }
     if (slots.isEmpty()) Text(tr("Belum ada kuda", "No horses"))
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(slots) { i ->
-            Card(full) {
-                Column(Modifier.padding(10.dp)) {
+            GlassCard(full) {
                     Text(tr("Kuda", "Horse") + " ${i + 1}")
                     // slot ke-6 hanya punya jenis
                     if (i < 5) {
@@ -346,7 +449,6 @@ private fun Horses(game: GameData, e: Editor) {
                         TextChoice(saddles, e.text(HORSE_SADDLES, i)) { e.setText(HORSE_SADDLES, i, it) }
                         TextChoice(reins, e.text(HORSE_REINS, i)) { e.setText(HORSE_REINS, i, it) }
                     }
-                }
             }
         }
     }
@@ -364,12 +466,17 @@ private fun TextChoice(options: List<Pair<String, String>>, initial: String, pic
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Items(game: GameData, e: Editor, category: String) {
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var search by remember { mutableStateOf("") }
     var undo by remember { mutableStateOf<ByteArray?>(null) }
+    var selected by remember { mutableStateOf<Int?>(null) }
+    var filter by remember { mutableStateOf("") }
+    // naik setiap ada ubahan di panel, supaya kotak di grid ikut diperbarui
+    var tick by remember { mutableIntStateOf(0) }
     val all = remember(version) { e.items() }
     // indeks item di save; urutannya dalam kategori menentukan indeks modifier
     val shown = remember(all) { all.indices.filter { game.item(all[it]).category == category } }
@@ -409,28 +516,57 @@ private fun Items(game: GameData, e: Editor, category: String) {
         }
     }
 
-    Column {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton({ undo = e.snapshot(); search = ""; editing = -1 }) { Text(tr("Tambah item", "Add item")) }
-        if (category != "other") TextButton({ undo = e.snapshot(); fill(); version++ }) {
-            Text(if (category == "clothes") tr("Semua pakaian", "All armor") else tr("Isi maksimal", "Max all"))
+    val visible = shown.filter { game.item(all[it]).name.contains(filter.trim(), true) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(filter, { filter = it }, full, singleLine = true, shape = RoundedCornerShape(16.dp),
+            placeholder = { Text(tr("Cari di inventaris", "Search inventory")) })
+        ChipRow {
+            if (category != "other") GlassChip(if (category == "clothes") tr("Semua pakaian", "All armor") else tr("Isi maksimal", "Max all"), tint = Gold) {
+                undo = e.snapshot(); fill(); version++
+            }
+            undo?.let { old -> GlassChip(tr("Batalkan", "Undo"), true) { e.restore(old); undo = null; selected = null; version++ } }
         }
-        undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text(tr("Batalkan", "Undo")) } }
+        LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(visible, key = { "$version-$it-${all[it]}" }, contentType = { category }) { i ->
+                val item = game.item(all[i])
+                // dibaca supaya kotak ini digambar ulang
+                val quantity = tick.let { e.quantity(i) }
+                Column(Modifier.height(128.dp).glass(RoundedCornerShape(16.dp)).clickable { selected = i }.padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    ItemIcon(game, item, if (category == "clothes") quantity.toInt() else 0)
+                    Text(item.name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (category != "clothes") Text("$quantity", color = Gold, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            item {
+                Box(Modifier.height(128.dp).glass(RoundedCornerShape(16.dp), Cyan).clickable { undo = e.snapshot(); search = ""; editing = -1 },
+                    Alignment.Center) { Text(tr("+ Tambah", "+ Add"), color = Cyan) }
+            }
+        }
     }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(shown, key = { "$version-$it-${all[it]}" }, contentType = { category }) { i ->
-            val item = game.item(all[i])
-            var color by remember { mutableLongStateOf(if (category == "clothes") e.quantity(i) else 0L) }
-            Card(full) {
-                Column(Modifier.padding(10.dp)) {
-                    Row(full.clickable { search = ""; editing = i }, verticalAlignment = Alignment.CenterVertically) {
+
+    selected?.takeIf { it in shown }?.let { i ->
+        val item = game.item(all[i])
+        ModalBottomSheet({ selected = null }) {
+            key(version, i) {
+                var color by remember { mutableLongStateOf(if (category == "clothes") e.quantity(i) else 0L) }
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         ItemIcon(game, item, color.toInt())
-                        Text("#$i ${item.name}", Modifier.padding(start = 8.dp))
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(item.name, style = MaterialTheme.typography.titleMedium)
+                            Text("Slot #$i", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
+                    GlassChip(tr("Ganti barang", "Change item")) { search = ""; editing = i }
                     if (category == "clothes") {
-                        Choice(game.dyes, color) { color = it; e.setQuantity(i, it) }
-                    }
-                    else {
+                        Text(tr("Warna", "Color"), color = Muted)
+                        Choice(game.dyes, color) { color = it; e.setQuantity(i, it); tick++ }
+                    } else {
                         val arrow = all[i].endsWith("Arrow") || all[i].endsWith("Arrow_A")
                         val max = when {
                             arrow || category == "materials" || category == "food" -> 999L
@@ -440,13 +576,14 @@ private fun Items(game: GameData, e: Editor, category: String) {
                             else -> 0xffffffffL
                         }
                         Field(if (category in MODIFIERS && !arrow) tr("Daya tahan (x100)", "Durability (x100)") else tr("Jumlah", "Quantity"), e.quantity(i).toString()) { s ->
-                            whole(s, 0L..max) { e.setQuantity(i, it) }
+                            whole(s, 0L..max) { e.setQuantity(i, it); tick++ }
                         }
                     }
                     val hashes = MODIFIERS[category]
                     val n = modded[i] ?: -1
                     if (hashes != null && n >= 0 && e.has(hashes.first) && e.has(hashes.second)) {
                         var flag by remember { mutableLongStateOf(e.u32(hashes.first, n)) }
+                        Text("Modifier", color = Muted)
                         Choice(game.modifiers, flag) { flag = it; e.setU32(hashes.first, it, n) }
                         Field(tr("Nilai modifier", "Modifier value"), e.u32(hashes.second, n).toString()) { s ->
                             whole(s, 0L..0xffffffffL) { e.setU32(hashes.second, it, n) }
@@ -455,7 +592,6 @@ private fun Items(game: GameData, e: Editor, category: String) {
                 }
             }
         }
-    }
     }
 
     editing?.let { index ->

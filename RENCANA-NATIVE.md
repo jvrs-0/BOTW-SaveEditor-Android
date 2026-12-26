@@ -19,7 +19,8 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - Versi 0.6.0 (paket 2): aman
 - Versi 0.7.0 (editor master tahap 1): aman
 - Versi 0.8.0 (editor master tahap 2): aman
-- Versi 0.9.0 (menu pengaturan): belum di-build dan diuji
+- Versi 0.9.0 (menu pengaturan): aman, tidak crash
+- Versi 0.10.0 (UI liquid glass): belum di-build dan diuji
 
 ## Tahapan
 
@@ -62,8 +63,11 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - [x] Tahap 1: muat data di latar belakang, cari, ubah nilai ya/tidak dan angka, batalkan (0.7.0, aman)
 - [x] Tahap 2: koordinat, teks, dan larik (0.8.0, aman)
 
-### 7. Menu pengaturan (kode ada, belum diuji)
-- [ ] Bahasa, layar penuh, backup, tentang (0.9.0)
+### 7. Menu pengaturan (selesai)
+- [x] Bahasa, layar penuh, backup, tentang (0.9.0, aman)
+
+### 8. UI liquid glass (kode ada, belum diuji)
+- [ ] Tema kaca, top bar, navigasi bawah, grid inventaris, panel edit (0.10.0)
 
 ### Sebelum rilis
 - [ ] Uji menyeluruh sekali lagi
@@ -99,8 +103,8 @@ cd "${R:?folder repo tidak ketemu}"
 ### 1. Pasang ZIP, push, build
 Ganti nama ZIP dan pesan commit.
 ```bash
-unzip -o ~/storage/downloads/BOTW-native-0.9.0.zip &&
-git add native RENCANA-NATIVE.md && git commit -m "0.9.0: menu pengaturan" &&
+unzip -o ~/storage/downloads/BOTW-native-0.10.0.zip &&
+git add native RENCANA-NATIVE.md && git commit -m "0.10.0: UI liquid glass" &&
 git push && gh workflow run build-apk.yml --ref native
 ```
 

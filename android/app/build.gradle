@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+// Keystore dan password datang dari environment (GitHub Secrets), tidak disimpan di repo
+def ks = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'io.github.jvrs0.botw'
+    if (ks) {
+        signingConfigs {
+            debug {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'botw'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    compileSdk 35
+    defaultConfig { applicationId 'io.github.jvrs0.botw'; minSdk 24; targetSdk 34; versionCode 2; versionName '1.1' }
+}

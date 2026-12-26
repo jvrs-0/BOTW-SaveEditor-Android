@@ -1,0 +1,5 @@
+*.jks
+*.keystore
+android/app/build/
+android/app/src/main/assets/
+android/.gradle/

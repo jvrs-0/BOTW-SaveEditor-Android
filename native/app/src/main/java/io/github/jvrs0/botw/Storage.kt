@@ -1,0 +1,56 @@
+package io.github.jvrs0.botw
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+
+private const val LIMIT = 1_500_000
+
+class Storage(private val context: Context) {
+    fun read(uri: Uri): ByteArray {
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
+        return input.use {
+            val out = ByteArrayOutputStream()
+            val chunk = ByteArray(32768)
+            while (true) {
+                val n = it.read(chunk)
+                if (n < 0) break
+                out.write(chunk, 0, n)
+                if (out.size() > LIMIT) throw IOException("File terlalu besar, bukan game_data.sav")
+            }
+            out.toByteArray()
+        }
+    }
+
+    /** Tulis lalu baca ulang; gagal jika hasilnya tidak identik. */
+    fun write(uri: Uri, data: ByteArray) {
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("File tidak bisa ditulis")
+        out.use { it.write(data) }
+        if (!read(uri).contentEquals(data)) throw IOException("Hasil tulis berbeda dengan data")
+    }
+
+    /** Salinan internal wajib berhasil. Mengembalikan true jika salinan di Download juga berhasil. */
+    fun backup(data: ByteArray): Boolean {
+        val name = "${System.currentTimeMillis()}-game_data.sav"
+        val dir = File(context.filesDir, "backups").apply { mkdirs() }
+        File(dir, name).writeBytes(data)
+        dir.listFiles()?.sortedByDescending { it.name }?.drop(20)?.forEach { it.delete() }
+        if (Build.VERSION.SDK_INT < 29) {
+            val external = context.getExternalFilesDir(null) ?: return false
+            return runCatching { File(external, name).writeBytes(data) }.isSuccess
+        }
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.RELATIVE_PATH, "Download/BOTW-Backup")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+            context.contentResolver.openOutputStream(uri)!!.use { it.write(data) }
+        }.isSuccess
+    }
+}

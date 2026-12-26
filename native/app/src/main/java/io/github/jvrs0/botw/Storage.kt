@@ -9,7 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 
-private const val LIMIT = 1_500_000
+private const val LIMIT = 30_000_000
 
 class Storage(private val context: Context) {
     fun read(uri: Uri): ByteArray {
@@ -21,7 +21,7 @@ class Storage(private val context: Context) {
                 val n = it.read(chunk)
                 if (n < 0) break
                 out.write(chunk, 0, n)
-                if (out.size() > LIMIT) throw IOException("File terlalu besar, bukan game_data.sav")
+                if (out.size() > LIMIT) throw IOException("File terlalu besar")
             }
             out.toByteArray()
         }
@@ -35,8 +35,8 @@ class Storage(private val context: Context) {
     }
 
     /** Salinan internal wajib berhasil. Mengembalikan true jika salinan di Download juga berhasil. */
-    fun backup(data: ByteArray): Boolean {
-        val name = "${System.currentTimeMillis()}-game_data.sav"
+    fun backup(data: ByteArray, extension: String): Boolean {
+        val name = "${System.currentTimeMillis()}-game_data.$extension"
         val dir = File(context.filesDir, "backups").apply { mkdirs() }
         File(dir, name).writeBytes(data)
         dir.listFiles()?.sortedByDescending { it.name }?.drop(20)?.forEach { it.delete() }

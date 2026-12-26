@@ -1,0 +1,200 @@
+package io.github.jvrs0.botw
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+
+private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
+    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya")
+private val full = Modifier.fillMaxWidth()
+
+@Composable
+fun Screen(app: MainActivity) {
+    var confirm by remember { mutableStateOf(false) }
+    var tab by remember { mutableIntStateOf(0) }
+    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> app.open(u) } }
+    val saver = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { it?.let { u -> app.save(u) } }
+    val file = app.loaded
+
+    Column(Modifier.safeDrawingPadding().padding(horizontal = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ opener.launch(arrayOf("*/*")) }, enabled = !app.busy) { Text("Buka") }
+            if (file != null) {
+                Button({ saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") }, enabled = !app.busy) { Text("Simpan sebagai") }
+                OutlinedButton({ confirm = true }, enabled = !app.busy) { Text("Timpa") }
+            }
+        }
+        if (app.busy) LinearProgressIndicator(full)
+        Text(app.message, style = MaterialTheme.typography.bodySmall)
+        if (file != null) {
+            Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "")
+            ScrollableTabRow(tab, edgePadding = 0.dp) {
+                TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t.second) }) }
+            }
+            // key: kolom dan posisi scroll dibuat ulang saat file atau tab berganti
+            key(file, tab) { if (tab == 0) Stats(file.editor) else Items(app.game, file.editor, TABS[tab].first) }
+        }
+    }
+
+    app.pending?.let { p ->
+        AlertDialog(
+            onDismissRequest = { app.pending = null },
+            title = { Text("Pilih slot save") },
+            text = { LazyColumn { items(p.slots) { TextButton({ app.select(p, it) }) { Text(it) } } } },
+            confirmButton = { TextButton({ app.pending = null }) { Text("Batal") } }
+        )
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        text = { Text("Timpa file asli?") },
+        confirmButton = { TextButton({ confirm = false; app.loaded?.let { app.save(it.uri) } }) { Text("Timpa") } },
+        dismissButton = { TextButton({ confirm = false }) { Text("Batal") } }
+    )
+}
+
+/** Kolom angka; hanya menulis ke save kalau isinya valid. */
+@Composable
+private fun Field(label: String, initial: String, decimal: Boolean = false, apply: (String) -> Boolean) {
+    var text by remember { mutableStateOf(initial) }
+    var bad by remember { mutableStateOf(false) }
+    OutlinedTextField(text, { text = it; bad = !apply(it) }, full, label = { Text(label) }, isError = bad,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Text else KeyboardType.Number))
+}
+
+private fun whole(text: String, range: LongRange, write: (Long) -> Unit): Boolean {
+    val v = text.toLongOrNull()?.takeIf { it in range } ?: return false
+    write(v)
+    return true
+}
+
+private fun real(text: String, range: ClosedFloatingPointRange<Float>, write: (Float) -> Unit): Boolean {
+    val v = text.toFloatOrNull()?.takeIf { it in range } ?: return false
+    write(v)
+    return true
+}
+
+@Composable
+private fun Stats(e: Editor) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Column {
+                if (e.has(RUPEES)) Field("Rupee (maks 999999)", e.u32(RUPEES).toString()) { s -> whole(s, 0L..999999L) { e.setU32(RUPEES, it) } }
+                if (e.has(MONS)) Field("Mon (maks 999999)", e.u32(MONS).toString()) { s -> whole(s, 0L..999999L) { e.setU32(MONS, it) } }
+                if (e.has(HEARTS)) Field("Hati, dalam seperempat (4 = 1 hati, maks 120)", e.u32(HEARTS).toString()) { s -> whole(s, 4L..120L) { e.setU32(HEARTS, it) } }
+                if (e.has(STAMINA)) Field("Stamina (1000 = 1 roda, maks 3000)", e.float(STAMINA).toString(), true) { s -> real(s, 1000f..3000f) { e.setFloat(STAMINA, it) } }
+                if (e.has(POSITION)) listOf("X", "Y", "Z").forEachIndexed { i, axis ->
+                    Field("Koordinat $axis", e.float(POSITION, i).toString(), true) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Items(game: GameData, e: Editor, category: String) {
+    var version by remember { mutableIntStateOf(0) }
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var search by remember { mutableStateOf("") }
+    val all = remember(version) { e.items() }
+    // indeks item di save; urutannya dalam kategori menentukan indeks modifier
+    val shown = all.indices.filter { game.item(all[it]).category == category }
+    val modded = shown.filter { category != "bows" || all[it].startsWith("Weapon_") }
+
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(shown, key = { "$it-${all[it]}" }) { i ->
+            val item = game.item(all[i])
+            Card(full) {
+                Column(Modifier.padding(10.dp)) {
+                    Row(full.clickable { search = ""; editing = i }, verticalAlignment = Alignment.CenterVertically) {
+                        ItemIcon(game, item, 0)
+                        Text("#$i ${item.name}", Modifier.padding(start = 8.dp))
+                    }
+                    if (category == "clothes") {
+                        var color by remember { mutableLongStateOf(e.quantity(i)) }
+                        Choice(game.dyes, color) { color = it; e.setQuantity(i, it) }
+                    }
+                    else {
+                        val arrow = all[i].endsWith("Arrow") || all[i].endsWith("Arrow_A")
+                        val max = when {
+                            arrow || category == "materials" || category == "food" -> 999L
+                            category in MODIFIERS -> 6553500L
+                            all[i] == "Obj_DungeonClearSeal" -> 120L
+                            all[i] == "Obj_KorokNuts" -> 900L
+                            else -> 0xffffffffL
+                        }
+                        Field(if (category in MODIFIERS && !arrow) "Daya tahan (x100)" else "Jumlah", e.quantity(i).toString()) { s ->
+                            whole(s, 0L..max) { e.setQuantity(i, it) }
+                        }
+                    }
+                    val hashes = MODIFIERS[category]
+                    val n = modded.indexOf(i)
+                    if (hashes != null && n >= 0 && e.has(hashes.first) && e.has(hashes.second)) {
+                        var flag by remember { mutableLongStateOf(e.u32(hashes.first, n)) }
+                        Choice(game.modifiers, flag) { flag = it; e.setU32(hashes.first, it, n) }
+                        Field("Nilai modifier", e.u32(hashes.second, n).toString()) { s ->
+                            whole(s, 0L..0xffffffffL) { e.setU32(hashes.second, it, n) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    editing?.let { index ->
+        val found = game.items.values.filter { it.category == category && it.name.contains(search, true) }.sortedBy { it.name }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { OutlinedTextField(search, { search = it }, label = { Text("Cari barang") }, singleLine = true) },
+            text = {
+                LazyColumn {
+                    items(found, key = { it.id }) {
+                        Row(full.clickable { e.setItemName(index, it.id); version++; editing = null }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            ItemIcon(game, it, 0)
+                            Text(it.name, Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ editing = null }) { Text("Tutup") } }
+        )
+    }
+}
+
+@Composable
+private fun Choice(options: List<Pair<Long, String>>, value: Long, pick: (Long) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton({ open = true }) { Text(options.firstOrNull { it.first == value }?.second ?: "0x%08x".format(value)) }
+        DropdownMenu(open, { open = false }) {
+            options.forEach { DropdownMenuItem({ Text(it.second) }, { open = false; pick(it.first) }) }
+        }
+    }
+}
+
+@Composable
+private fun ItemIcon(game: GameData, item: Item, dye: Int) {
+    Canvas(Modifier.size(48.dp)) {
+        if (item.icon < 0) return@Canvas
+        val sheet = game.sheet(item.sheet)
+        val n = item.icon + if (item.id.startsWith("Armor_") && dye in 1..15) dye else 0
+        drawImage(sheet, srcOffset = IntOffset(n % 16 * 64, n / 16 * 64), srcSize = IntSize(64, 64),
+            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+    }
+}

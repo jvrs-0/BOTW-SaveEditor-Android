@@ -1,0 +1,29 @@
+package io.github.jvrs0.botw
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Item(val id: String, val name: String, val category: String, val sheet: String, val icon: Int)
+
+class GameData(private val context: Context) {
+    private val json by lazy { JSONObject(context.assets.open("data.json").bufferedReader().use { it.readText() }) }
+    val items by lazy {
+        val a = json.getJSONArray("items")
+        (0 until a.length()).map { a.getJSONArray(it) }
+            .associate { it.getString(0) to Item(it.getString(0), it.getString(1), it.getString(2), it.getString(3), it.getInt(4)) }
+    }
+    val modifiers by lazy { pairs(json.getJSONArray("mods")) }
+    val dyes by lazy { pairs(json.getJSONArray("dyes")) }
+    private fun pairs(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getLong(0) to p.getString(1) } }
+
+    private val sheets = HashMap<String, ImageBitmap>()
+    fun sheet(name: String) = sheets.getOrPut(name) {
+        context.assets.open("$name.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+    }
+
+    fun item(id: String) = items[id] ?: Item(id, id, "other", "", -1)
+}

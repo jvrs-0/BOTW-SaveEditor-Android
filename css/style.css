@@ -70,3 +70,8 @@ div#picker{background:rgba(5,20,34,.78);-webkit-backdrop-filter:var(--blur);back
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 .hd,.card,[id^=tab-]:not(button),#dragzone,.dialog,div#picker,#lang-switch{background-color:#12293b}}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
+
+/* preset, edit massal, backup */
+.presets button,.bulk button,.bulk input,.bulk select,#restore button{display:block;width:100%;margin-top:8px}
+.restore-open{display:block;width:100%;max-width:760px;margin:12px auto}
+#restore{position:fixed;inset:0;z-index:9000;overflow:auto;padding:48px 16px;background:rgba(5,20,34,.94)}

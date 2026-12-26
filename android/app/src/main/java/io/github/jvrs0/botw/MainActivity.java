@@ -70,6 +70,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void backup(String name, String data) {
         String file = System.currentTimeMillis() + "-" + name.replaceAll("[\\\\/:]", "_");
+        byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+        keepCopy(file, bytes);
         try {
             OutputStream out;
             if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -81,9 +83,64 @@ public class MainActivity extends Activity {
             } else {
                 out = new java.io.FileOutputStream(new java.io.File(getExternalFilesDir(null), file));
             }
-            try (OutputStream o = out) { o.write(Base64.decode(data, Base64.DEFAULT)); }
+            try (OutputStream o = out) { o.write(bytes); }
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "Backup gagal: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        }
+    }
+
+    // Salinan internal (20 terbaru) untuk menu Pulihkan backup
+    private java.io.File backupDir() {
+        java.io.File dir = new java.io.File(getFilesDir(), "backups");
+        dir.mkdirs();
+        return dir;
+    }
+
+    private java.io.File[] backups() {
+        java.io.File[] files = backupDir().listFiles();
+        if (files == null) return new java.io.File[0];
+        // nama diawali waktu, jadi urut terbalik = terbaru dulu
+        java.util.Arrays.sort(files, java.util.Collections.reverseOrder());
+        return files;
+    }
+
+    private void keepCopy(String file, byte[] bytes) {
+        try (OutputStream o = new java.io.FileOutputStream(new java.io.File(backupDir(), file))) {
+            o.write(bytes);
+        } catch (Exception e) {
+            android.util.Log.w("BOTW", "Salinan backup gagal", e);
+            return;
+        }
+        java.io.File[] all = backups();
+        for (int i = 20; i < all.length; i++) all[i].delete();
+    }
+
+    @JavascriptInterface
+    public String listBackups() {
+        org.json.JSONArray list = new org.json.JSONArray();
+        for (java.io.File f : backups()) {
+            String[] part = f.getName().split("-", 2);
+            if (part.length < 2) continue;
+            try {
+                list.put(new org.json.JSONObject().put("file", f.getName())
+                    .put("time", Long.parseLong(part[0])).put("name", part[1]));
+            } catch (Exception e) {
+                android.util.Log.w("BOTW", "Backup dilewati", e);
+            }
+        }
+        return list.toString();
+    }
+
+    @JavascriptInterface
+    public void restore(String file) {
+        for (java.io.File f : backups()) {
+            if (!f.getName().equals(file)) continue;
+            try {
+                byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
+                save(file.substring(file.indexOf('-') + 1), Base64.encodeToString(bytes, Base64.DEFAULT));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Gagal membaca backup", Toast.LENGTH_LONG).show());
+            }
         }
     }
 

@@ -79,6 +79,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Catat crash, lalu tampilkan saat app dibuka lagi (tanpa Compose, supaya pasti muncul)
+        val log = java.io.File(filesDir, "crash.txt")
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { log.writeText(error.stackTraceToString().take(4000)) }
+            previous?.uncaughtException(thread, error)
+        }
+        if (log.exists()) {
+            val text = log.readText()
+            log.delete()
+            android.app.AlertDialog.Builder(this).setTitle("App tadi crash").setMessage(text)
+                .setPositiveButton("Lanjut") { _, _ -> recreate() }.setCancelable(false).show()
+            return
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { Screen(this) }

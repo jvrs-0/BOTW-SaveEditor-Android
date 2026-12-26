@@ -10,11 +10,28 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class Item(val id: String, val name: String, val category: String, val sheet: String, val icon: Int)
 
+// jenis dasar (ganjil); jenis larik = jenis dasar + 1
 const val BOOL = 1
 const val S32 = 3
 const val F32 = 5
+const val VEC2 = 7
+const val VEC3 = 9
+const val VEC4 = 11
+const val STR32 = 13
+const val STR64 = 15
+const val STR256 = 17
 
-class MasterKey(val hash: Int, val type: Int, val name: String)
+class MasterKey(val hash: Int, val type: Int, val name: String) {
+    val base = if (type % 2 == 0) type - 1 else type
+    val isArray = type % 2 == 0
+    /** Banyaknya rekaman 8 byte untuk satu nilai. */
+    val records = when (base) { VEC2 -> 2; VEC3 -> 3; VEC4 -> 4; STR32 -> 8; STR64 -> 16; STR256 -> 64; else -> 1 }
+}
+
+/** Satu baris di editor master: elemen ke-index dari sebuah hash. */
+class MasterRow(val key: MasterKey, val index: Int) {
+    val label = if (key.isArray) "${key.name}[$index]" else key.name
+}
 
 class GameData(private val context: Context) {
     private val json by lazy { JSONObject(context.assets.open("data.json").bufferedReader().use { it.readText() }) }

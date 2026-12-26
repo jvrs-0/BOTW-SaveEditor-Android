@@ -43,22 +43,23 @@ class Editor(val data: ByteArray, info: SaveInfo) {
     fun float(hash: Int, i: Int = 0) = buf.getFloat(at(hash, i))
     fun setFloat(hash: Int, value: Float, i: Int = 0) { buf.putFloat(at(hash, i), value) }
 
-    // Teks 64 byte: 16 potongan 4 byte, berjarak 8 byte, total 0x80 per entri
-    private fun textByte(hash: Int, i: Int, k: Int) = offsets.getValue(hash) + i * 0x80 + k / 4 * 8 + k % 4
+    // Teks: potongan 4 byte berjarak 8 byte; panjangnya 32, 64, atau 256
+    private fun textByte(hash: Int, i: Int, k: Int, length: Int) =
+        offsets.getValue(hash) + i * length * 2 + k / 4 * 8 + k % 4
 
-    fun text(hash: Int, i: Int): String {
-        val bytes = ByteArray(64) { data[textByte(hash, i, it)] }
-        val end = bytes.indexOf(0).let { if (it < 0) 64 else it }
+    fun text(hash: Int, i: Int, length: Int = 64): String {
+        val bytes = ByteArray(length) { data[textByte(hash, i, it, length)] }
+        val end = bytes.indexOf(0).let { if (it < 0) length else it }
         return String(bytes, 0, end, Charsets.UTF_8)
     }
 
-    fun setText(hash: Int, i: Int, value: String) {
+    fun setText(hash: Int, i: Int, value: String, length: Int = 64) {
         val raw = value.toByteArray()
-        var length = minOf(raw.size, 63)
+        var used = minOf(raw.size, length - 1)
         // jangan memotong di tengah karakter UTF-8
-        while (length > 0 && length < raw.size && raw[length].toInt() and 0xc0 == 0x80) length--
-        val bytes = raw.copyOf(length).copyOf(64)
-        for (k in 0 until 64) data[textByte(hash, i, k)] = bytes[k]
+        while (used > 0 && used < raw.size && raw[used].toInt() and 0xc0 == 0x80) used--
+        val bytes = raw.copyOf(used).copyOf(length)
+        for (k in 0 until length) data[textByte(hash, i, k, length)] = bytes[k]
     }
 
     fun itemName(i: Int) = text(ITEMS, i)

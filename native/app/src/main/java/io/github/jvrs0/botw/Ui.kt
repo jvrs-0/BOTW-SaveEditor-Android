@@ -248,13 +248,18 @@ private fun Master(game: GameData, e: Editor) {
     var version by remember { mutableIntStateOf(0) }
     var changed by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
-    // hanya hash yang memang ada di save ini
-    val all by produceState<List<MasterKey>?>(null) {
-        value = withContext(Dispatchers.Default) { game.master.filter { e.has(it.hash) } }
+    // hanya hash yang memang ada di save ini; larik dipecah per elemen
+    val all by produceState<List<MasterRow>?>(null) {
+        value = withContext(Dispatchers.Default) {
+            game.master.flatMap { key ->
+                val count = e.size(key.hash) / key.records
+                List(if (key.isArray) count else minOf(count, 1)) { MasterRow(key, it) }
+            }
+        }
     }
-    val found by produceState<List<MasterKey>?>(null, all, search) {
+    val found by produceState<List<MasterRow>?>(null, all, search) {
         value = all?.let { list ->
-            withContext(Dispatchers.Default) { list.filter { it.name.contains(search.trim(), true) } }
+            withContext(Dispatchers.Default) { list.filter { it.label.contains(search.trim(), true) } }
         }
     }
 
@@ -270,28 +275,45 @@ private fun Master(game: GameData, e: Editor) {
         else {
             Text("${list.size} " + tr("data", "entries"), style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list, key = { "$version-${it.hash}-${it.name}" }, contentType = { it.type }) { key ->
+                items(list, key = { "$version-${it.key.hash}-${it.index}" }, contentType = { it.key.base }) { row ->
                     Column(full) {
-                        Text(key.name)
-                        when (key.type) {
-                            BOOL -> {
-                                var on by remember { mutableStateOf(e.u32(key.hash) != 0L) }
-                                Switch(on, { on = it; e.setU32(key.hash, if (it) 1 else 0); changed = true })
-                            }
-                            S32 -> Field(tr("Angka", "Number"), e.u32(key.hash).toInt().toString(), true) { s ->
-                                val v = s.toIntOrNull()
-                                if (v != null) { e.setU32(key.hash, v.toLong()); changed = true }
-                                v != null
-                            }
-                            F32 -> Field(tr("Desimal", "Decimal"), e.float(key.hash).toString(), true) { s ->
-                                val v = s.toFloatOrNull()?.takeIf { it.isFinite() }
-                                if (v != null) { e.setFloat(key.hash, v); changed = true }
-                                v != null
-                            }
-                        }
+                        Text(row.label)
+                        MasterValue(e, row) { changed = true }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MasterValue(e: Editor, row: MasterRow, onChange: () -> Unit) {
+    val key = row.key
+    // posisi rekaman pertama elemen ini
+    val at = row.index * key.records
+    when (key.base) {
+        BOOL -> {
+            var on by remember { mutableStateOf(e.u32(key.hash, at) != 0L) }
+            Switch(on, { on = it; e.setU32(key.hash, if (it) 1 else 0, at); onChange() })
+        }
+        S32 -> Field(tr("Angka", "Number"), e.u32(key.hash, at).toInt().toString(), true) { s ->
+            val v = s.toIntOrNull()
+            if (v != null) { e.setU32(key.hash, v.toLong(), at); onChange() }
+            v != null
+        }
+        F32, VEC2, VEC3, VEC4 -> repeat(key.records) { axis ->
+            val label = if (key.base == F32) tr("Desimal", "Decimal") else listOf("X", "Y", "Z", "W")[axis]
+            Field(label, e.float(key.hash, at + axis).toString(), true) { s ->
+                val v = s.toFloatOrNull()?.takeIf { it.isFinite() }
+                if (v != null) { e.setFloat(key.hash, v, at + axis); onChange() }
+                v != null
+            }
+        }
+        STR32, STR64, STR256 -> {
+            val length = key.records * 4
+            var text by remember { mutableStateOf(e.text(key.hash, row.index, length)) }
+            OutlinedTextField(text, { text = it; e.setText(key.hash, row.index, it, length); onChange() }, full,
+                label = { Text(tr("Teks", "Text")) })
         }
     }
 }

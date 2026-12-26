@@ -10,6 +10,16 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - Build lewat GitHub Actions
 - Jangan buat tag `v*` sebelum siap rilis
 
+## Aturan catatan
+- Setiap ada update atau bug baru, langsung catat di file ini pada saat itu juga
+- Update: tambah baris di "Status" dan centang tahapannya
+- Bug: tambah baris di "Catatan bug" (tanggal, versi, gejala, status); ubah statusnya kalau sudah diperbaiki
+
+## Catatan bug
+| Tanggal | Versi | Gejala | Status |
+|---|---|---|---|
+| - | 0.2.2 | Crash tab Pakaian (data warna kosong) | Sudah diperbaiki |
+
 ## Status (27 Des 2026)
 - Tahap 1-4 dan ZIP: aman
 - Delay pindah tab dan scroll: selesai (0.2.3)
@@ -20,7 +30,8 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - Versi 0.7.0 (editor master tahap 1): aman
 - Versi 0.8.0 (editor master tahap 2): aman
 - Versi 0.9.0 (menu pengaturan): aman, tidak crash
-- Versi 0.10.0 (UI liquid glass): belum di-build dan diuji
+- Versi 0.10.0 (UI liquid glass): aman
+- Versi 0.11.0 (layar awal baru): belum di-build dan diuji
 
 ## Tahapan
 
@@ -66,8 +77,11 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 ### 7. Menu pengaturan (selesai)
 - [x] Bahasa, layar penuh, backup, tentang (0.9.0, aman)
 
-### 8. UI liquid glass (kode ada, belum diuji)
-- [ ] Tema kaca, top bar, navigasi bawah, grid inventaris, panel edit (0.10.0)
+### 8. UI liquid glass (selesai)
+- [x] Tema kaca, top bar, navigasi bawah, grid inventaris, panel edit (0.10.0, aman)
+
+### 9. Layar awal (kode ada, belum diuji)
+- [ ] Kartu Buka Save, ringkasan fitur, panduan, ikon menu bawah (0.11.0)
 
 ### Sebelum rilis
 - [ ] Uji menyeluruh sekali lagi
@@ -103,8 +117,8 @@ cd "${R:?folder repo tidak ketemu}"
 ### 1. Pasang ZIP, push, build
 Ganti nama ZIP dan pesan commit.
 ```bash
-unzip -o ~/storage/downloads/BOTW-native-0.10.0.zip &&
-git add native RENCANA-NATIVE.md && git commit -m "0.10.0: UI liquid glass" &&
+unzip -o ~/storage/downloads/BOTW-native-0.11.0.zip &&
+git add native RENCANA-NATIVE.md && git commit -m "0.11.0: layar awal" &&
 git push && gh workflow run build-apk.yml --ref native
 ```
 

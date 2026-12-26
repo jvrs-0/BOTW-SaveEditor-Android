@@ -60,6 +60,7 @@ fun Screen(app: MainActivity) {
     var backups by remember { mutableStateOf<List<File>?>(null) }
     var chosen by remember { mutableStateOf<File?>(null) }
     var settings by remember { mutableStateOf(false) }
+    var guide by remember { mutableStateOf(false) }
     fun open() = opener.launch(arrayOf("*/*"))
 
     Column(Modifier.fillMaxSize().glassBackground().safeDrawingPadding()) {
@@ -67,7 +68,7 @@ fun Screen(app: MainActivity) {
             Column(Modifier.weight(1f)) {
                 Text("BOTW Toolbox", style = MaterialTheme.typography.titleLarge)
                 val info = file?.let { "${it.info.console} · ${it.info.version}" + if (it.info.modded) " (mod)" else "" }
-                Text(listOfNotNull(info, app.message.ifEmpty { null }).joinToString(" · "),
+                Text(listOfNotNull(info ?: tr("Editor save · Wii U / Switch", "Save editor · Wii U / Switch"), app.message.ifEmpty { null }).joinToString(" · "),
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
             GlassButton(Glyph.OPEN, tr("Buka", "Open"), enabled = !app.busy) { open() }
@@ -80,12 +81,11 @@ fun Screen(app: MainActivity) {
                 }
             }
             GlassButton(Glyph.SETTINGS, tr("Pengaturan", "Settings")) { settings = true }
+            if (file == null) GlassButton(Glyph.INFO, tr("Panduan", "Guide")) { guide = true }
         }
         if (app.busy) LinearProgressIndicator(full)
         if (file == null) {
-            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                if (!app.busy) GlassChip(tr("Buka save", "Open save"), selected = true) { open() }
-            }
+            Home(Modifier.weight(1f), !app.busy) { open() }
         } else {
             Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (section == 1) ChipRow {
@@ -105,19 +105,23 @@ fun Screen(app: MainActivity) {
                     }
                 }
             }
-            Row(full.glass(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))) {
-                SECTIONS.forEachIndexed { i, (id, en) ->
-                    Column(Modifier.weight(1f).clickable { section = i }.padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(36.dp, 4.dp).background(if (section == i) Cyan else Color.Transparent, RoundedCornerShape(2.dp)))
-                        Spacer(Modifier.height(8.dp))
-                        Text(tr(id, en), color = if (section == i) Cyan else Muted, style = MaterialTheme.typography.labelLarge)
-                    }
+        }
+        // menu bawah selalu tampil; baru bisa dipakai setelah ada file
+        Row(full.glass(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))) {
+            SECTIONS.forEachIndexed { i, (id, en) ->
+                val on = section == i
+                val color = if (on) Cyan else Muted
+                Column(Modifier.weight(1f).clickable(enabled = file != null) { section = i }.padding(bottom = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(36.dp, 4.dp).background(if (on) Cyan else Color.Transparent, RoundedCornerShape(2.dp)))
+                    GlyphIcon(listOf(Glyph.STATS, Glyph.BAG, Glyph.GLOBE, Glyph.GEAR)[i], color)
+                    Text(tr(id, en), color = color, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
     }
 
+    if (guide) Guide { guide = false }
     app.pending?.let { p ->
         AlertDialog(
             onDismissRequest = { app.pending = null },

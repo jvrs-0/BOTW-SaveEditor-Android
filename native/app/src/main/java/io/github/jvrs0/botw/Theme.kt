@@ -16,10 +16,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 val Cyan = Color(0xFF6FD3FF)
@@ -75,7 +77,7 @@ fun GlassChip(label: String, selected: Boolean = false, tint: Color = Color.Whit
     ) { Text(label, color = if (tint == Color.White) Color(0xFFE8F1F8) else tint, style = MaterialTheme.typography.labelLarge) }
 }
 
-enum class Glyph { OPEN, SAVE, SETTINGS, MINUS, PLUS }
+enum class Glyph { OPEN, SAVE, SETTINGS, MINUS, PLUS, INFO, STATS, BAG, GLOBE, GEAR, HEART, SWORD, PIN }
 
 /** Tombol ikon; ikonnya digambar sendiri supaya tidak perlu pustaka ikon. */
 @Composable
@@ -86,23 +88,46 @@ fun GlassButton(glyph: Glyph, description: String, primary: Boolean = false, ena
             .clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size(22.dp)) {
-            val u = size.width / 24
-            val width = 2 * u
-            fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-                drawLine(color, Offset(x1 * u, y1 * u), Offset(x2 * u, y2 * u), width)
-            fun box(x: Float, y: Float, w: Float, h: Float) =
-                drawRect(color, Offset(x * u, y * u), Size(w * u, h * u), style = Stroke(width))
-            when (glyph) {
-                Glyph.OPEN -> { box(3f, 8f, 18f, 11f); line(3f, 8f, 3f, 5f); line(3f, 5f, 9f, 5f); line(9f, 5f, 11f, 8f) }
-                Glyph.SAVE -> { box(4f, 4f, 16f, 16f); box(8f, 13f, 8f, 7f); line(8f, 8f, 15f, 8f) }
-                Glyph.SETTINGS -> {
-                    line(3f, 7f, 21f, 7f); line(3f, 17f, 21f, 17f)
-                    drawCircle(color, 3 * u, Offset(9 * u, 7 * u)); drawCircle(color, 3 * u, Offset(15 * u, 17 * u))
-                }
-                Glyph.MINUS -> line(5f, 12f, 19f, 12f)
-                Glyph.PLUS -> { line(5f, 12f, 19f, 12f); line(12f, 5f, 12f, 19f) }
+        GlyphIcon(glyph, color)
+    }
+}
+
+@Composable
+fun GlyphIcon(glyph: Glyph, color: Color, size: Dp = 22.dp) {
+    Canvas(Modifier.size(size)) {
+        val u = this.size.width / 24
+        val width = 2 * u
+        val pen = Stroke(width)
+        fun at(x: Float, y: Float) = Offset(x * u, y * u)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(color, at(x1, y1), at(x2, y2), width)
+        fun box(x: Float, y: Float, w: Float, h: Float) = drawRect(color, at(x, y), Size(w * u, h * u), style = pen)
+        fun ring(x: Float, y: Float, r: Float) = drawCircle(color, r * u, at(x, y), style = pen)
+        when (glyph) {
+            Glyph.OPEN -> { box(3f, 8f, 18f, 11f); line(3f, 8f, 3f, 5f); line(3f, 5f, 9f, 5f); line(9f, 5f, 11f, 8f) }
+            Glyph.SAVE -> { box(4f, 4f, 16f, 16f); box(8f, 13f, 8f, 7f); line(8f, 8f, 15f, 8f) }
+            Glyph.SETTINGS -> {
+                line(3f, 7f, 21f, 7f); line(3f, 17f, 21f, 17f)
+                drawCircle(color, 3 * u, at(9f, 7f)); drawCircle(color, 3 * u, at(15f, 17f))
             }
+            Glyph.MINUS -> line(5f, 12f, 19f, 12f)
+            Glyph.PLUS -> { line(5f, 12f, 19f, 12f); line(12f, 5f, 12f, 19f) }
+            Glyph.INFO -> { ring(12f, 12f, 9f); line(12f, 11f, 12f, 17f); line(12f, 7f, 12f, 9f) }
+            Glyph.STATS -> { line(6f, 20f, 6f, 14f); line(12f, 20f, 12f, 5f); line(18f, 20f, 18f, 10f) }
+            Glyph.BAG -> { box(3f, 8f, 18f, 12f); box(9f, 4f, 6f, 4f); line(3f, 13f, 21f, 13f) }
+            Glyph.GLOBE -> { ring(12f, 12f, 9f); line(3f, 12f, 21f, 12f); drawOval(color, at(8f, 3f), Size(8 * u, 18 * u), style = pen) }
+            Glyph.GEAR -> {
+                ring(12f, 12f, 6f); ring(12f, 12f, 2f)
+                line(12f, 2f, 12f, 6f); line(12f, 18f, 12f, 22f); line(2f, 12f, 6f, 12f); line(18f, 12f, 22f, 12f)
+                line(5f, 5f, 8f, 8f); line(16f, 16f, 19f, 19f); line(5f, 19f, 8f, 16f); line(16f, 8f, 19f, 5f)
+            }
+            Glyph.HEART -> drawPath(Path().apply {
+                moveTo(12 * u, 21 * u)
+                cubicTo(-4 * u, 11 * u, 5 * u, -1 * u, 12 * u, 7 * u)
+                cubicTo(19 * u, -1 * u, 28 * u, 11 * u, 12 * u, 21 * u)
+                close()
+            }, color)
+            Glyph.SWORD -> { line(20f, 4f, 8f, 16f); line(5f, 13f, 11f, 19f); line(8f, 16f, 4f, 20f) }
+            Glyph.PIN -> { ring(12f, 9f, 6f); line(7f, 13f, 12f, 21f); line(17f, 13f, 12f, 21f); drawCircle(color, 2 * u, at(12f, 9f)) }
         }
     }
 }

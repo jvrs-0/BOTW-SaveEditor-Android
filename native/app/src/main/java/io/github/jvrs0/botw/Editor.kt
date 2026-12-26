@@ -43,9 +43,13 @@ class Editor(val data: ByteArray, info: SaveInfo) {
     fun setItemName(i: Int, id: String) {
         val bytes = id.toByteArray().copyOf(64)
         for (k in 0 until 64) data[nameByte(i, k)] = bytes[k]
+        names = null
     }
 
-    fun items(): List<String> =
+    private var names: List<String>? = null
+    fun items(): List<String> = names ?: readItems().also { names = it }
+
+    private fun readItems(): List<String> =
         if (!has(ITEMS) || !has(QUANTITY)) emptyList()
         else (0 until 420).asSequence().map(::itemName).takeWhile { it.isNotEmpty() }.toList()
 

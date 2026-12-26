@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 data class Item(val id: String, val name: String, val category: String, val sheet: String, val icon: Int)
 
@@ -20,7 +21,10 @@ class GameData(private val context: Context) {
     val dyes by lazy { pairs(json.getJSONArray("dyes")) }
     private fun pairs(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getLong(0) to p.getString(1) } }
 
-    private val sheets = HashMap<String, ImageBitmap>()
+    private val sheets = ConcurrentHashMap<String, ImageBitmap>()
+    fun cached(name: String) = sheets[name]
+    /** Decode PNG itu berat: panggil hanya dari thread latar. */
+    @Synchronized
     fun sheet(name: String) = sheets.getOrPut(name) {
         context.assets.open("$name.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
     }

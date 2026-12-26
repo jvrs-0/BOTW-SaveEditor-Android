@@ -16,6 +16,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
     "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya")
@@ -113,11 +115,15 @@ private fun Items(game: GameData, e: Editor, category: String) {
     var search by remember { mutableStateOf("") }
     val all = remember(version) { e.items() }
     // indeks item di save; urutannya dalam kategori menentukan indeks modifier
-    val shown = all.indices.filter { game.item(all[it]).category == category }
-    val modded = shown.filter { category != "bows" || all[it].startsWith("Weapon_") }
+    val shown = remember(all) { all.indices.filter { game.item(all[it]).category == category } }
+    // posisi tiap item di daftar modifier
+    val modded = remember(shown) {
+        shown.filter { category != "bows" || all[it].startsWith("Weapon_") }
+            .withIndex().associate { (n, i) -> i to n }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(shown, key = { "$it-${all[it]}" }) { i ->
+        items(shown, key = { "$it-${all[it]}" }, contentType = { category }) { i ->
             val item = game.item(all[i])
             Card(full) {
                 Column(Modifier.padding(10.dp)) {
@@ -143,7 +149,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
                         }
                     }
                     val hashes = MODIFIERS[category]
-                    val n = modded.indexOf(i)
+                    val n = modded[i] ?: -1
                     if (hashes != null && n >= 0 && e.has(hashes.first) && e.has(hashes.second)) {
                         var flag by remember { mutableLongStateOf(e.u32(hashes.first, n)) }
                         Choice(game.modifiers, flag) { flag = it; e.setU32(hashes.first, it, n) }
@@ -190,11 +196,15 @@ private fun Choice(options: List<Pair<Long, String>>, value: Long, pick: (Long) 
 
 @Composable
 private fun ItemIcon(game: GameData, item: Item, dye: Int) {
+    val sheet by produceState(game.cached(item.sheet), item.sheet) {
+        value = game.cached(item.sheet)
+            ?: if (item.icon < 0) null else withContext(Dispatchers.IO) { game.sheet(item.sheet) }
+    }
     Canvas(Modifier.size(48.dp)) {
         if (item.icon < 0) return@Canvas
-        val sheet = game.sheet(item.sheet)
+        val image = sheet ?: return@Canvas
         val n = item.icon + if (item.id.startsWith("Armor_") && dye in 1..15) dye else 0
-        drawImage(sheet, srcOffset = IntOffset(n % 16 * 64, n / 16 * 64), srcSize = IntSize(64, 64),
+        drawImage(image, srcOffset = IntOffset(n % 16 * 64, n / 16 * 64), srcSize = IntSize(64, 64),
             dstSize = IntSize(size.width.toInt(), size.height.toInt()))
     }
 }

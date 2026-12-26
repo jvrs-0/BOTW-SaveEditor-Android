@@ -24,8 +24,8 @@ jobs:
       - name: Tes dan build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: cd native && gradle testDebugUnitTest assembleDebug --no-daemon
+        run: cd native && gradle testDebugUnitTest assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: BOTW-Native-apk
-          path: native/app/build/outputs/apk/debug/app-debug.apk
+          path: native/app/build/outputs/apk/release/app-release.apk

@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
     fun open(uri: Uri) = task {
         loaded = null
         pending = null
+        // siapkan ikon di latar belakang selagi file dibuka
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { game.items.values.filter { it.icon >= 0 }.map { it.sheet }.distinct().forEach { game.sheet(it) } }
+        }
         message = ""
         withContext(Dispatchers.IO) { game.items }
         val raw = withContext(Dispatchers.IO) { storage.read(uri) }

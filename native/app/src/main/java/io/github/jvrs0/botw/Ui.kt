@@ -24,7 +24,8 @@ import java.util.Date
 import java.util.Locale
 
 private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
-    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya")
+    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda")
+private val MASTER = Regex("Weapon_Sword_07\\d")
 private val full = Modifier.fillMaxWidth()
 
 @Composable
@@ -40,11 +41,12 @@ fun Screen(app: MainActivity) {
     var chosen by remember { mutableStateOf<File?>(null) }
 
     Column(Modifier.safeDrawingPadding().padding(horizontal = 12.dp)) {
+        TextButton({ app.toggleLanguage() }, Modifier.align(Alignment.End)) { Text(if (english) "Bahasa Indonesia" else "English") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ opener.launch(arrayOf("*/*")) }, enabled = !app.busy) { Text("Buka") }
+            Button({ opener.launch(arrayOf("*/*")) }, enabled = !app.busy) { Text(tr("Buka", "Open")) }
             if (file != null) {
-                Button({ saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") }, enabled = !app.busy) { Text("Simpan sebagai") }
-                OutlinedButton({ confirm = true }, enabled = !app.busy) { Text("Timpa") }
+                Button({ saver.launch(if (file.files == null) "game_data.sav" else "save-edit.zip") }, enabled = !app.busy) { Text(tr("Simpan sebagai", "Save as")) }
+                OutlinedButton({ confirm = true }, enabled = !app.busy) { Text(tr("Timpa", "Overwrite")) }
             }
         }
         if (app.busy) LinearProgressIndicator(full)
@@ -52,48 +54,54 @@ fun Screen(app: MainActivity) {
         if (file != null) {
             Row(full, verticalAlignment = Alignment.CenterVertically) {
                 Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "", Modifier.weight(1f))
-                TextButton({ backups = app.backups() }, enabled = !app.busy) { Text("Pulihkan backup") }
+                TextButton({ backups = app.backups() }, enabled = !app.busy) { Text(tr("Pulihkan backup", "Restore backup")) }
             }
             ScrollableTabRow(tab, edgePadding = 0.dp) {
-                TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t.second) }) }
+                TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(if (english) t.first.replaceFirstChar { it.uppercase() } else t.second) }) }
             }
             // key: kolom dan posisi scroll dibuat ulang saat file atau tab berganti
-            key(file, tab) { if (tab == 0) Stats(file.editor) else Items(app.game, file.editor, TABS[tab].first) }
+            key(file, tab) {
+                when (TABS[tab].first) {
+                    "stats" -> Stats(app.game, file.editor)
+                    "horses" -> Horses(app.game, file.editor)
+                    else -> Items(app.game, file.editor, TABS[tab].first)
+                }
+            }
         }
     }
 
     app.pending?.let { p ->
         AlertDialog(
             onDismissRequest = { app.pending = null },
-            title = { Text("Pilih slot save") },
+            title = { Text(tr("Pilih slot save", "Pick a save slot")) },
             text = { LazyColumn { items(p.slots) { TextButton({ app.select(p, it) }) { Text(it) } } } },
-            confirmButton = { TextButton({ app.pending = null }) { Text("Batal") } }
+            confirmButton = { TextButton({ app.pending = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
     backups?.let { list ->
         AlertDialog(
             onDismissRequest = { backups = null },
-            title = { Text("Pilih backup") },
+            title = { Text(tr("Pilih backup", "Pick a backup")) },
             text = {
-                if (list.isEmpty()) Text("Belum ada backup")
+                if (list.isEmpty()) Text(tr("Belum ada backup", "No backups yet"))
                 else LazyColumn { items(list) { TextButton({ chosen = it; backups = null }) { Text(time(it)) } } }
             },
-            confirmButton = { TextButton({ backups = null }) { Text("Batal") } }
+            confirmButton = { TextButton({ backups = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
     chosen?.let { backup ->
         AlertDialog(
             onDismissRequest = { chosen = null },
-            text = { Text("Timpa file yang dibuka dengan backup ${time(backup)}? Perubahan yang belum disimpan hilang.") },
-            confirmButton = { TextButton({ chosen = null; app.restore(backup) }) { Text("Pulihkan") } },
-            dismissButton = { TextButton({ chosen = null }) { Text("Batal") } }
+            text = { Text(tr("Timpa file yang dibuka dengan backup ${time(backup)}? Perubahan yang belum disimpan hilang.", "Overwrite the open file with the ${time(backup)} backup? Unsaved changes will be lost.")) },
+            confirmButton = { TextButton({ chosen = null; app.restore(backup) }) { Text(tr("Pulihkan", "Restore")) } },
+            dismissButton = { TextButton({ chosen = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        text = { Text("Timpa file asli?") },
-        confirmButton = { TextButton({ confirm = false; app.loaded?.let { app.save(it.uri) } }) { Text("Timpa") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Batal") } }
+        text = { Text(tr("Timpa file asli?", "Overwrite the original file?")) },
+        confirmButton = { TextButton({ confirm = false; app.loaded?.let { app.save(it.uri) } }) { Text(tr("Timpa", "Overwrite")) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(tr("Batal", "Cancel")) } }
     )
 }
 
@@ -123,18 +131,99 @@ private fun real(text: String, range: ClosedFloatingPointRange<Float>, write: (F
 }
 
 @Composable
-private fun Stats(e: Editor) {
+private fun Stats(game: GameData, e: Editor) {
+    var version by remember { mutableIntStateOf(0) }
+    var undo by remember { mutableStateOf<ByteArray?>(null) }
+
+    fun preset(change: () -> Unit) {
+        undo = e.snapshot()
+        change()
+        version++
+    }
+    fun eachItem(change: (Int, String, String) -> Unit) =
+        e.items().forEachIndexed { i, id -> change(i, id, game.item(id).category) }
+    fun arrow(id: String) = id.endsWith("Arrow") || id.endsWith("Arrow_A")
+
+    val presets = listOf<Pair<String, () -> Unit>>(
+        tr("Rupee & mon maksimal", "Max rupees & mons") to {
+            listOf(RUPEES, MONS).filter { e.has(it) }.forEach { e.setU32(it, 999999) }
+        },
+        tr("Hati & stamina penuh", "Max hearts & stamina") to {
+            if (e.has(HEARTS)) e.setU32(HEARTS, 120)
+            if (e.has(STAMINA)) e.setFloat(STAMINA, 3000f)
+        },
+        tr("Senjata, busur, perisai awet", "Max durability") to {
+            eachItem { i, id, c -> if (c in MODIFIERS && !arrow(id) && !MASTER.matches(id)) e.setQuantity(i, 6553500) }
+        },
+        tr("Bahan & panah 999", "Materials & arrows 999") to {
+            eachItem { i, id, c -> if (c == "materials" || arrow(id)) e.setQuantity(i, 999) }
+        }
+    )
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Column {
-                if (e.has(RUPEES)) Field("Rupee (maks 999999)", e.u32(RUPEES).toString()) { s -> whole(s, 0L..999999L) { e.setU32(RUPEES, it) } }
-                if (e.has(MONS)) Field("Mon (maks 999999)", e.u32(MONS).toString()) { s -> whole(s, 0L..999999L) { e.setU32(MONS, it) } }
-                if (e.has(HEARTS)) Field("Hati, dalam seperempat (4 = 1 hati, maks 120)", e.u32(HEARTS).toString()) { s -> whole(s, 4L..120L) { e.setU32(HEARTS, it) } }
-                if (e.has(STAMINA)) Field("Stamina (1000 = 1 roda, maks 3000)", e.float(STAMINA).toString(), true) { s -> real(s, 1000f..3000f) { e.setFloat(STAMINA, it) } }
+                presets.forEach { (label, change) -> OutlinedButton({ preset(change) }, full) { Text(label) } }
+                undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text(tr("Batalkan preset", "Undo preset")) } }
+            }
+        }
+        item(key = version) {
+            Column {
+                if (e.has(RUPEES)) Field(tr("Rupee (maks 999999)", "Rupees (max 999999)"), e.u32(RUPEES).toString()) { s -> whole(s, 0L..999999L) { e.setU32(RUPEES, it) } }
+                if (e.has(MONS)) Field(tr("Mon (maks 999999)", "Mons (max 999999)"), e.u32(MONS).toString()) { s -> whole(s, 0L..999999L) { e.setU32(MONS, it) } }
+                if (e.has(HEARTS)) Field(tr("Hati, dalam seperempat (4 = 1 hati, maks 120)", "Hearts in quarters (4 = 1 heart, max 120)"), e.u32(HEARTS).toString()) { s -> whole(s, 4L..120L) { e.setU32(HEARTS, it) } }
+                if (e.has(STAMINA)) Field(tr("Stamina (1000 = 1 roda, maks 3000)", "Stamina (1000 = 1 wheel, max 3000)"), e.float(STAMINA).toString(), true) { s -> real(s, 1000f..3000f) { e.setFloat(STAMINA, it) } }
                 if (e.has(POSITION)) listOf("X", "Y", "Z").forEachIndexed { i, axis ->
-                    Field("Koordinat $axis", e.float(POSITION, i).toString(), true) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
+                    Field(tr("Koordinat", "Coordinate") + " $axis", e.float(POSITION, i).toString(), true) { s -> real(s, -20000f..20000f) { e.setFloat(POSITION, it, i) } }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Horses(game: GameData, e: Editor) {
+    val types = remember { game.horse("types") }
+    val saddles = remember { game.horse("saddles") }
+    val reins = remember { game.horse("reins") }
+    val slots = remember {
+        if (listOf(HORSE_NAMES, HORSE_TYPES, HORSE_SADDLES, HORSE_REINS, HORSE_MANES).all { e.has(it) })
+            (0 until 6).filter { e.text(HORSE_TYPES, it).isNotEmpty() } else emptyList()
+    }
+    if (slots.isEmpty()) Text(tr("Belum ada kuda", "No horses"))
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(slots) { i ->
+            Card(full) {
+                Column(Modifier.padding(10.dp)) {
+                    Text(tr("Kuda", "Horse") + " ${i + 1}")
+                    // slot ke-6 hanya punya jenis
+                    if (i < 5) {
+                        var name by remember { mutableStateOf(e.text(HORSE_NAMES, i)) }
+                        OutlinedTextField(name, { name = it; e.setText(HORSE_NAMES, i, it) }, full,
+                            label = { Text(tr("Nama", "Name")) }, singleLine = true)
+                    }
+                    TextChoice(types, e.text(HORSE_TYPES, i)) {
+                        e.setText(HORSE_TYPES, i, it)
+                        e.setText(HORSE_MANES, i, if (it == "GameRomHorse00L") "Horse_Link_Mane_00L" else "Horse_Link_Mane")
+                    }
+                    if (i < 5) {
+                        TextChoice(saddles, e.text(HORSE_SADDLES, i)) { e.setText(HORSE_SADDLES, i, it) }
+                        TextChoice(reins, e.text(HORSE_REINS, i)) { e.setText(HORSE_REINS, i, it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextChoice(options: List<Pair<String, String>>, initial: String, pick: (String) -> Unit) {
+    var value by remember { mutableStateOf(initial) }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton({ open = true }) { Text(options.firstOrNull { it.first == value }?.second ?: value) }
+        DropdownMenu(open, { open = false }) {
+            options.forEach { DropdownMenuItem({ Text(it.second) }, { open = false; value = it.first; pick(it.first) }) }
         }
     }
 }
@@ -178,7 +267,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
             game.items.values.filter { it.category == "clothes" }.forEach {
                 if ('★' !in it.name && '?' !in it.name && "Divine Helm" !in it.name && owned.add(it.name)) add(it.id)
             }
-        } else shown.forEach {
+        } else shown.filterNot { MASTER.matches(all[it]) }.forEach {
             val arrow = all[it].endsWith("Arrow") || all[it].endsWith("Arrow_A")
             e.setQuantity(it, if (category in MODIFIERS && !arrow) 6553500L else 999L)
         }
@@ -186,11 +275,11 @@ private fun Items(game: GameData, e: Editor, category: String) {
 
     Column {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton({ undo = e.snapshot(); search = ""; editing = -1 }) { Text("Tambah item") }
+        TextButton({ undo = e.snapshot(); search = ""; editing = -1 }) { Text(tr("Tambah item", "Add item")) }
         if (category != "other") TextButton({ undo = e.snapshot(); fill(); version++ }) {
-            Text(if (category == "clothes") "Semua pakaian" else "Isi maksimal")
+            Text(if (category == "clothes") tr("Semua pakaian", "All armor") else tr("Isi maksimal", "Max all"))
         }
-        undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text("Batalkan") } }
+        undo?.let { old -> TextButton({ e.restore(old); undo = null; version++ }) { Text(tr("Batalkan", "Undo")) } }
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(shown, key = { "$version-$it-${all[it]}" }, contentType = { category }) { i ->
@@ -214,7 +303,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
                             all[i] == "Obj_KorokNuts" -> 900L
                             else -> 0xffffffffL
                         }
-                        Field(if (category in MODIFIERS && !arrow) "Daya tahan (x100)" else "Jumlah", e.quantity(i).toString()) { s ->
+                        Field(if (category in MODIFIERS && !arrow) tr("Daya tahan (x100)", "Durability (x100)") else tr("Jumlah", "Quantity"), e.quantity(i).toString()) { s ->
                             whole(s, 0L..max) { e.setQuantity(i, it) }
                         }
                     }
@@ -223,7 +312,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
                     if (hashes != null && n >= 0 && e.has(hashes.first) && e.has(hashes.second)) {
                         var flag by remember { mutableLongStateOf(e.u32(hashes.first, n)) }
                         Choice(game.modifiers, flag) { flag = it; e.setU32(hashes.first, it, n) }
-                        Field("Nilai modifier", e.u32(hashes.second, n).toString()) { s ->
+                        Field(tr("Nilai modifier", "Modifier value"), e.u32(hashes.second, n).toString()) { s ->
                             whole(s, 0L..0xffffffffL) { e.setU32(hashes.second, it, n) }
                         }
                     }
@@ -237,7 +326,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
         val found = game.items.values.filter { it.category == category && it.name.contains(search, true) }.sortedBy { it.name }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { OutlinedTextField(search, { search = it }, label = { Text("Cari barang") }, singleLine = true) },
+            title = { OutlinedTextField(search, { search = it }, label = { Text(tr("Cari barang", "Search items")) }, singleLine = true) },
             text = {
                 LazyColumn {
                     items(found, key = { it.id }) {
@@ -249,7 +338,7 @@ private fun Items(game: GameData, e: Editor, category: String) {
                     }
                 }
             },
-            confirmButton = { TextButton({ editing = null }) { Text("Tutup") } }
+            confirmButton = { TextButton({ editing = null }) { Text(tr("Tutup", "Close")) } }
         )
     }
 }

@@ -19,6 +19,10 @@ class GameData(private val context: Context) {
     }
     val modifiers by lazy { pairs(json.getJSONArray("mods")) }
     val dyes by lazy { pairs(json.getJSONArray("dyes")) }
+    /** Pilihan kuda: "types", "saddles", atau "reins" sebagai (id, nama). */
+    fun horse(kind: String) = json.getJSONObject("horse").getJSONArray(kind).let { a ->
+        (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } }
+    }
     private fun pairs(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getLong(0) to p.getString(1) } }
 
     private val sheets = ConcurrentHashMap<String, ImageBitmap>()

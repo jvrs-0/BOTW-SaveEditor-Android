@@ -24,6 +24,9 @@ class Loaded(
 
 class Pending(val uri: Uri, val files: LinkedHashMap<String, ByteArray>, val slots: List<String>)
 
+var english by mutableStateOf(false)
+fun tr(id: String, en: String) = if (english) en else id
+
 class MainActivity : ComponentActivity() {
     private val storage by lazy { Storage(applicationContext) }
     val game by lazy { GameData(applicationContext) }
@@ -32,16 +35,24 @@ class MainActivity : ComponentActivity() {
     var message by mutableStateOf("")
     var busy by mutableStateOf(false)
 
+    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+
+    fun toggleLanguage() {
+        english = !english
+        message = ""
+        prefs.edit().putBoolean("english", english).apply()
+    }
+
     private fun task(block: suspend () -> Unit) {
         if (busy) return
         busy = true
         lifecycleScope.launch {
-            try { block() } catch (e: Exception) { message = "Gagal: ${e.message}" } finally { busy = false }
+            try { block() } catch (e: Exception) { message = tr("Gagal: ${e.message}", "Failed: ${e.message}") } finally { busy = false }
         }
     }
 
     private fun parse(uri: Uri, data: ByteArray, files: LinkedHashMap<String, ByteArray>?, path: String?): Loaded {
-        val info = SaveFile.detect(data) ?: error("Bukan game_data.sav BOTW yang dikenali")
+        val info = SaveFile.detect(data) ?: error(tr("Bukan game_data.sav BOTW yang dikenali", "Not a recognized BOTW game_data.sav"))
         return Loaded(uri, Editor(data.clone(), info), info, files, path)
     }
 
@@ -62,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 storage.write(file.uri, data)
             }
             load(file.uri)
-            message = "Backup dipulihkan"
+            message = tr("Backup dipulihkan", "Backup restored")
         }
     }
 
@@ -78,12 +89,12 @@ class MainActivity : ComponentActivity() {
         val raw = withContext(Dispatchers.IO) { storage.read(uri) }
         val zip = Zip.isZip(raw)
         val copied = withContext(Dispatchers.IO) { storage.backup(raw, if (zip) "zip" else "sav") }
-        message = if (copied) "Backup dibuat" else "Backup hanya tersimpan di dalam app"
+        message = if (copied) tr("Backup dibuat", "Backup created") else tr("Backup hanya tersimpan di dalam app", "Backup only stored inside the app")
         if (!zip) loaded = parse(uri, raw, null, null)
         else {
             val files = withContext(Dispatchers.IO) { Zip.read(raw) }
             val slots = Zip.saves(files)
-            require(slots.isNotEmpty()) { "Tidak ada game_data.sav di dalam ZIP" }
+            require(slots.isNotEmpty()) { tr("Tidak ada game_data.sav di dalam ZIP", "No game_data.sav in the ZIP") }
             val next = Pending(uri, files, slots)
             if (slots.size == 1) select(next, slots[0]) else pending = next
         }
@@ -92,13 +103,13 @@ class MainActivity : ComponentActivity() {
     fun select(from: Pending, path: String) {
         pending = null
         try { loaded = parse(from.uri, from.files.getValue(path), from.files, path) }
-        catch (e: Exception) { message = "Gagal: ${e.message}" }
+        catch (e: Exception) { message = tr("Gagal: ${e.message}", "Failed: ${e.message}") }
     }
 
     fun save(uri: Uri) = task {
-        val file = loaded ?: error("Buka ulang file save dulu")
+        val file = loaded ?: error(tr("Buka ulang file save dulu", "Reopen the save file first"))
         withContext(Dispatchers.IO) { storage.write(uri, file.output()) }
-        message = "Tersimpan dan sudah diverifikasi"
+        message = tr("Tersimpan dan sudah diverifikasi", "Saved and verified")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,6 +128,7 @@ class MainActivity : ComponentActivity() {
                 .setPositiveButton("Lanjut") { _, _ -> recreate() }.setCancelable(false).show()
             return
         }
+        english = prefs.getBoolean("english", false)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { Screen(this) }

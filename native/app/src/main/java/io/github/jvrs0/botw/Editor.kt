@@ -7,6 +7,11 @@ const val MONS = 0xce7afed3.toInt()
 const val HEARTS = 0x2906f327
 const val STAMINA = 0x3adff047
 const val POSITION = 0xa40ba103.toInt()
+const val HORSE_SADDLES = 0x333aa6e5
+const val HORSE_REINS = 0x6150c6be
+const val HORSE_NAMES = 0x7b74e117
+const val HORSE_MANES = 0x9c6cfd3f.toInt()
+const val HORSE_TYPES = 0xc247b696.toInt()
 private const val ITEMS = 0x5f283289
 private const val QUANTITY = 0x6a09fc59
 
@@ -31,18 +36,28 @@ class Editor(val data: ByteArray, info: SaveInfo) {
     fun float(hash: Int, i: Int = 0) = buf.getFloat(at(hash, i))
     fun setFloat(hash: Int, value: Float, i: Int = 0) { buf.putFloat(at(hash, i), value) }
 
-    // Nama item: 16 potongan 4 byte, berjarak 8 byte, total 0x80 per item
-    private fun nameByte(item: Int, k: Int) = offsets.getValue(ITEMS) + item * 0x80 + k / 4 * 8 + k % 4
+    // Teks 64 byte: 16 potongan 4 byte, berjarak 8 byte, total 0x80 per entri
+    private fun textByte(hash: Int, i: Int, k: Int) = offsets.getValue(hash) + i * 0x80 + k / 4 * 8 + k % 4
 
-    fun itemName(i: Int): String {
-        val bytes = ByteArray(64) { data[nameByte(i, it)] }
+    fun text(hash: Int, i: Int): String {
+        val bytes = ByteArray(64) { data[textByte(hash, i, it)] }
         val end = bytes.indexOf(0).let { if (it < 0) 64 else it }
         return String(bytes, 0, end, Charsets.UTF_8)
     }
 
+    fun setText(hash: Int, i: Int, value: String) {
+        val raw = value.toByteArray()
+        var length = minOf(raw.size, 63)
+        // jangan memotong di tengah karakter UTF-8
+        while (length > 0 && length < raw.size && raw[length].toInt() and 0xc0 == 0x80) length--
+        val bytes = raw.copyOf(length).copyOf(64)
+        for (k in 0 until 64) data[textByte(hash, i, k)] = bytes[k]
+    }
+
+    fun itemName(i: Int) = text(ITEMS, i)
+
     fun setItemName(i: Int, id: String) {
-        val bytes = id.toByteArray().copyOf(64)
-        for (k in 0 until 64) data[nameByte(i, k)] = bytes[k]
+        setText(ITEMS, i, id)
         names = null
     }
 

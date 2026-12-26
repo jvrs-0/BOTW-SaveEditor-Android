@@ -13,23 +13,23 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 ## Status (27 Des 2026)
 - Tahap 1-2: aman di HP
 - Versi 0.2.2: crash tab Pakaian (data warna kosong) sudah diperbaiki, tidak crash lagi
-- Masalah terbuka: **delay saat pindah tab dan scroll**
-- Versi 0.2.3: perbaikan delay (build release + R8, ikon di latar belakang, daftar dihitung sekali), **belum di-build atau diuji di HP**
+- Delay pindah tab dan scroll: selesai
+- Versi 0.2.3: build release + R8, sudah diuji di HP, tidak ada delay
 - Tahap 3, 4, dan ZIP: ketepatan hasil edit belum diuji
 
 ## Langkah berikutnya (urut)
 
 ### A. Ukur delay
 - [ ] Catat per aksi: buka file, pindah tab, scroll, mengetik (HP, kategori, jumlah item)
-- [ ] Coba build release dulu, karena Compose debug bisa jauh lebih lambat
+- [x] Coba build release dulu, karena Compose debug bisa jauh lebih lambat
   - Untuk uji coba, di blok `release`: `signingConfig = signingConfigs.getByName("debug")`
   - Workflow menjalankan `assembleRelease`
   - Kalau tanda tangan antar-build berbeda, APK harus dicopot dulu. Selamatkan backup sebelum mencopot
 
 ### B. Perbaiki yang masih lambat (sesuai hasil A)
 - [ ] Buka file: baca dan parse di `Dispatchers.IO`
-- [ ] Pindah tab: susun daftar item sekali (`remember` atau ViewModel)
-- [ ] Scroll: `LazyColumn` dengan `key` unik dan `contentType`; decode ikon di latar belakang, lalu cache
+- [x] Pindah tab: susun daftar item sekali (`remember` atau ViewModel)
+- [x] Scroll: `LazyColumn` dengan `key` unik dan `contentType`; decode ikon di latar belakang, lalu cache
 - [ ] Mengetik: simpan teks di state lokal baris; tulis ke data save setelah selesai mengetik
 
 ### C. Uji ketepatan (sebelum menambah fitur)
@@ -96,3 +96,4 @@ Satu perubahan per uji, selalu dari save asli yang sama.
 
 ## Catatan push
 - 2026-12-27 01:09: perbaikan delay, build release
+- 2026-12-27 01:15: 0.2.3 aman di HP, delay hilang

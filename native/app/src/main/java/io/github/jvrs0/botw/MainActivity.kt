@@ -45,10 +45,19 @@ class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
 
-    fun toggleLanguage() {
-        english = !english
+    var fullScreen by mutableStateOf(true)
+        private set
+
+    fun changeFullScreen(on: Boolean) {
+        fullScreen = on
+        prefs.edit().putBoolean("fullscreen", on).apply()
+        applyStatusBar()
+    }
+
+    fun changeLanguage(toEnglish: Boolean) {
+        english = toEnglish
+        prefs.edit().putBoolean("english", toEnglish).apply()
         message = ""
-        prefs.edit().putBoolean("english", english).apply()
     }
 
     private fun task(block: suspend () -> Unit) {
@@ -120,17 +129,18 @@ class MainActivity : ComponentActivity() {
         message = tr("Tersimpan dan sudah diverifikasi", "Saved and verified")
     }
 
-    /** Sembunyikan status bar; geser dari atas untuk memunculkannya sebentar. */
-    private fun hideStatusBar() {
+    /** Layar penuh menyembunyikan status bar; geser dari atas untuk memunculkannya sebentar. */
+    private fun applyStatusBar() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.statusBars())
+            if (fullScreen) hide(WindowInsetsCompat.Type.statusBars())
+            else show(WindowInsetsCompat.Type.statusBars())
         }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideStatusBar()
+        if (hasFocus) applyStatusBar()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -150,6 +160,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         english = prefs.getBoolean("english", false)
+        fullScreen = prefs.getBoolean("fullscreen", true)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -158,7 +169,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        hideStatusBar()
+        applyStatusBar()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { Screen(this) }

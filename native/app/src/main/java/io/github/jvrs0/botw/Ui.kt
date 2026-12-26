@@ -39,9 +39,10 @@ fun Screen(app: MainActivity) {
     val file = app.loaded
     var backups by remember { mutableStateOf<List<File>?>(null) }
     var chosen by remember { mutableStateOf<File?>(null) }
+    var settings by remember { mutableStateOf(false) }
 
     Column(Modifier.safeDrawingPadding().padding(horizontal = 12.dp)) {
-        TextButton({ app.toggleLanguage() }, Modifier.align(Alignment.End)) { Text(if (english) "Bahasa Indonesia" else "English") }
+        TextButton({ settings = true }, Modifier.align(Alignment.End)) { Text(tr("Pengaturan", "Settings")) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ opener.launch(arrayOf("*/*")) }, enabled = !app.busy) { Text(tr("Buka", "Open")) }
             if (file != null) {
@@ -52,10 +53,7 @@ fun Screen(app: MainActivity) {
         if (app.busy) LinearProgressIndicator(full)
         Text(app.message, style = MaterialTheme.typography.bodySmall)
         if (file != null) {
-            Row(full, verticalAlignment = Alignment.CenterVertically) {
-                Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "", Modifier.weight(1f))
-                TextButton({ backups = app.backups() }, enabled = !app.busy) { Text(tr("Pulihkan backup", "Restore backup")) }
-            }
+            Text("${file.info.version} ${file.info.console}" + if (file.info.modded) " (mod)" else "")
             ScrollableTabRow(tab, edgePadding = 0.dp) {
                 TABS.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(if (english) t.first.replaceFirstChar { it.uppercase() } else t.second) }) }
             }
@@ -80,6 +78,7 @@ fun Screen(app: MainActivity) {
             confirmButton = { TextButton({ app.pending = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
+    if (settings) Settings(app, onRestore = { settings = false; backups = app.backups() }) { settings = false }
     backups?.let { list ->
         AlertDialog(
             onDismissRequest = { backups = null },

@@ -4,46 +4,22 @@
 Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ada di `main`.
 
 ## Keputusan
-- Branch terpisah dari `main`
+- Branch `native`, terpisah dari `main`
 - Kotlin + Jetpack Compose
-- `applicationId` berbeda (usul: `io.github.jvrs0.botw.native2`) supaya bisa dipasang berdampingan
+- `applicationId`: `io.github.jvrs0.botw.native2` supaya bisa dipasang berdampingan
 - Build lewat GitHub Actions
 - Jangan buat tag `v*` sebelum siap rilis
 
 ## Status (27 Des 2026)
-- Tahap 1-2: aman di HP
-- Versi 0.2.2: crash tab Pakaian (data warna kosong) sudah diperbaiki, tidak crash lagi
-- Delay pindah tab dan scroll: selesai
-- Versi 0.2.3: build release + R8, sudah diuji di HP, tidak ada delay
-- Tahap 3, 4, dan ZIP: ketepatan hasil edit belum diuji
-
-## Langkah berikutnya (urut)
-
-### A. Ukur delay
-- [ ] Catat per aksi: buka file, pindah tab, scroll, mengetik (HP, kategori, jumlah item)
-- [x] Coba build release dulu, karena Compose debug bisa jauh lebih lambat
-  - Untuk uji coba, di blok `release`: `signingConfig = signingConfigs.getByName("debug")`
-  - Workflow menjalankan `assembleRelease`
-  - Kalau tanda tangan antar-build berbeda, APK harus dicopot dulu. Selamatkan backup sebelum mencopot
-
-### B. Perbaiki yang masih lambat (sesuai hasil A)
-- [ ] Buka file: baca dan parse di `Dispatchers.IO`
-- [x] Pindah tab: susun daftar item sekali (`remember` atau ViewModel)
-- [x] Scroll: `LazyColumn` dengan `key` unik dan `contentType`; decode ikon di latar belakang, lalu cache
-- [ ] Mengetik: simpan teks di state lokal baris; tulis ke data save setelah selesai mengetik
-
-### C. Uji ketepatan (sebelum menambah fitur)
-Satu perubahan per uji, selalu dari save asli yang sama.
-- [ ] Rupee, mon, hati, stamina
-- [ ] Koordinat Link
-- [ ] Ganti barang, jumlah, daya tahan, modifier, warna pakaian
-- [ ] ZIP: ekstrak kedua hasil, lalu `cmp` isinya (metadata ZIP bisa berbeda walau isinya sama)
-
-### D. Fitur yang belum ada
-- [ ] Tambah item baru, ikon pakaian mengikuti warna
-- [ ] Pulihkan backup, preset, edit massal
-- [ ] Bahasa Indonesia dan Inggris
-- [ ] Kuda, korok, lokasi, pin peta
+- Tahap 1-4 dan ZIP: aman
+- Delay pindah tab dan scroll: selesai (0.2.3)
+- Versi 0.4.0: aman di HP
+- Versi 0.5.0 (paket 1): aman, tidak crash
+- Versi 0.5.1: layar penuh sampai area notch, aman
+- Versi 0.6.0 (paket 2): aman
+- Versi 0.7.0 (editor master tahap 1): aman
+- Versi 0.8.0 (editor master tahap 2): aman
+- Versi 0.9.0 (menu pengaturan): belum di-build dan diuji
 
 ## Tahapan
 
@@ -58,28 +34,45 @@ Satu perubahan per uji, selalu dari save asli yang sama.
 - [x] Backup otomatis
 - [x] Simpan tanpa perubahan, diverifikasi
 
-### 3. Statistik (kode ada, belum diuji)
-- [ ] Rupee, mon, hati, stamina
-- [ ] Koordinat Link
+### 3. Statistik (selesai)
+- [x] Rupee, mon, hati, stamina
+- [x] Koordinat Link
 
-### 4. Daftar item (kode ada, belum diuji)
-- [ ] Daftar per kategori, ikon, pencarian, ganti barang
-- [ ] Jumlah, daya tahan, modifier, warna pakaian
-- [ ] Tambah item baru (belum dibuat)
-- [ ] Ikon pakaian mengikuti warna (belum dibuat)
+### 4. Daftar item
+- [x] Daftar per kategori, ikon, pencarian, ganti barang
+- [x] Jumlah, daya tahan, modifier, warna pakaian
+- [x] Tambah item baru (0.4.0, aman)
+- [x] Ikon pakaian mengikuti warna (0.4.0, aman)
 
 ### 5. Fitur lain
-- [ ] Buka dan simpan ZIP (kode ada, belum diuji)
-- [ ] Preset, edit massal, pulihkan backup
-- [ ] Bahasa Indonesia dan Inggris
-- [ ] Kuda, korok, lokasi, pin peta
+- [x] Buka dan simpan ZIP
+- [x] Pulihkan backup (0.4.0, aman)
+- [x] Edit massal: isi maksimal, semua pakaian, batalkan (0.4.0, aman)
+- [x] Preset sekali tekan (0.5.0, aman)
+- [x] Bahasa Indonesia dan Inggris (0.5.0, aman)
+- [x] Kuda (0.5.0, aman)
+- [x] Paket 2: korok, lokasi, pin peta (0.6.0, aman)
 
-### Ditunda
-- Editor master (datanya sangat besar)
+### Optimasi delay (selesai)
+- [x] Build release + R8
+- [x] Muat gambar ikon di latar belakang
+- [x] Hitung daftar item sekali saja
+
+### 6. Editor master (selesai)
+- [x] Tahap 1: muat data di latar belakang, cari, ubah nilai ya/tidak dan angka, batalkan (0.7.0, aman)
+- [x] Tahap 2: koordinat, teks, dan larik (0.8.0, aman)
+
+### 7. Menu pengaturan (kode ada, belum diuji)
+- [ ] Bahasa, layar penuh, backup, tentang (0.9.0)
+
+### Sebelum rilis
+- [ ] Uji menyeluruh sekali lagi
+- [ ] Buat tag `v*`
 
 ## Acuan kode lama
 | Bagian | File |
 |---|---|
+| Editor master | `js/zelda-botw.master.js` |
 | Offset, hash, baca/tulis | `js/zelda-botw.js` |
 | Data item | `js/zelda-botw.data.js` |
 | Ikon | `js/zelda-botw.icons.js` |
@@ -91,10 +84,38 @@ Satu perubahan per uji, selalu dari save asli yang sama.
 ## Cara uji tiap tahap
 1. Salin satu save cadangan.
 2. Ubah nilai yang sama di app lama dan app native.
-3. Bandingkan kedua hasil: `cmp lama.sav native.sav`
+3. Bandingkan kedua hasil: `cmp lama.sav native.sav` (untuk ZIP, ekstrak dulu).
 4. Kalau berbeda, perbaiki sebelum lanjut.
 
-## Catatan push
-- 2026-12-27 01:09: perbaikan delay, build release
-- 2026-12-27 01:15: 0.2.3 aman di HP, delay hilang
-- 2026-12-27 01:22: 0.4.0 pulihkan backup, tambah item, ikon warna, edit massal (belum diuji)
+
+## Perintah Termux
+
+### 0. Masuk ke folder repo (tiap buka Termux baru)
+```bash
+R=$(for d in ~/*/; do [ "$(git -C "$d" branch --show-current 2>/dev/null)" = native ] && [ -d "$d/native" ] && echo "$d" && break; done)
+cd "${R:?folder repo tidak ketemu}"
+```
+
+### 1. Pasang ZIP, push, build
+Ganti nama ZIP dan pesan commit.
+```bash
+unzip -o ~/storage/downloads/BOTW-native-0.9.0.zip &&
+git add native RENCANA-NATIVE.md && git commit -m "0.9.0: menu pengaturan" &&
+git push && gh workflow run build-apk.yml --ref native
+```
+
+### 2. Pantau build
+```bash
+gh run list --workflow=build-apk.yml --branch native -L 3
+gh run watch
+```
+Kalau gagal:
+```bash
+gh run view --log-failed
+```
+
+### 3. Download APK (build sukses terbaru)
+```bash
+id=$(gh run list --workflow=build-apk.yml --branch native --status success -L 1 --json databaseId -q '.[0].databaseId') &&
+gh run download $id -n BOTW-Native-apk -D ~/storage/downloads/botw-$(date +%m%d-%H%M)
+```

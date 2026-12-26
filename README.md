@@ -7,7 +7,7 @@ Save editor for *The Legend of Zelda: Breath of the Wild* (Wii U / Switch), fork
 **Back up your save before overwriting it.**
 
 ## Usage
-Open `index.html` in your browser, then select `game_data.sav`.
+Open `index.html` in your browser, then select `game_data.sav`. / File Zip
 
 ## Credits
 - Original editor: **Marc Robledo**, [savegame-editors](https://github.com/marcrobledo/savegame-editors) (MIT, see `LICENSE`)

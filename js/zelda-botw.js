@@ -494,7 +494,6 @@ SavegameEditor={
 		
 		
 		
-		MarcTooltips.add('.tab-button',{className:'dark',fixed:true});
 	},
 
 	_timeToString:function(timeVal){

@@ -77,3 +77,14 @@ div#picker{background:rgba(5,20,34,.78);-webkit-backdrop-filter:var(--blur);back
 #restore,#ask{position:fixed;inset:0;z-index:9000;overflow:auto;padding:48px 16px;background:rgba(5,20,34,.94)}
 #ask h3,#ask p,#ask button{max-width:600px;margin-left:auto;margin-right:auto}
 button:disabled{opacity:.45}
+
+/* ===== performa scroll: tanpa blur realtime ===== */
+.hd,.card,#tab-weapons,#tab-bows,#tab-shields,#tab-clothes,#tab-materials,#tab-food,#tab-other,#tab-master,#dragzone,.dialog,#lang-switch,div#picker{-webkit-backdrop-filter:none;backdrop-filter:none}
+.hd,.card,[id^=tab-]:not(button),#dragzone{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#lang-switch{background:rgba(10,32,50,.92)}
+div#picker{background:#051422}
+/* baris di luar layar tidak digambar */
+.row-items,#picker li{content-visibility:auto}
+.row-items{contain-intrinsic-size:auto 160px}
+#picker li{contain-intrinsic-size:auto 60px}
+.tab-button::after{text-overflow:ellipsis;margin-top:2px}

@@ -39,3 +39,34 @@ h3{margin:0 0 8px;color:var(--a);font-size:17px}
 .buttons{display:flex;gap:8px;justify-content:center;margin-top:16px}
 .tooltip{visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
 .tooltip.visible{visibility:visible}
+
+/* ===== Liquid glass (Sheikah: biru kuno + jingga) ===== */
+:root{--bg:#071521;--card:rgba(190,230,255,.09);--line:rgba(215,242,255,.2);--fg:#eefaff;--mut:#b3cbda;--a:#5fe3ff;--b:#ffb25c;
+--shine:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,8,20,.35);
+--blur:blur(18px) saturate(170%)}
+body{background:transparent}
+html{background:var(--bg)}
+/* cahaya diam di belakang kaca */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+radial-gradient(60vmax 45vmax at 5% 8%,#0e8fb8 0,transparent 65%),
+radial-gradient(45vmax 40vmax at 100% 42%,#b4621f 0,transparent 65%),
+radial-gradient(60vmax 50vmax at 20% 100%,#146b66 0,transparent 68%),var(--bg)}
+.hd,.card,#tab-weapons,#tab-bows,#tab-shields,#tab-clothes,#tab-materials,#tab-food,#tab-other,#tab-master,#dragzone,.dialog{
+background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(120,210,255,.08));
+border:1px solid var(--line);border-radius:26px;box-shadow:var(--shine);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.title{text-shadow:0 0 18px rgba(95,227,255,.7)}
+/* tanpa blur di elemen kecil agar daftar panjang tetap lancar */
+button,.button,select,input[type=text],input[type=number],.tab-button{background:rgba(255,255,255,.09);border-color:var(--line);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+button,.button{border-radius:999px;transition:transform .12s}
+button:active{transform:scale(.95)}
+.tab-button{border-radius:18px}
+select option,select optgroup{background:#10273a;color:var(--fg)}
+.colored,.tab-button.active,#lang-switch button[aria-pressed=true]{background:linear-gradient(180deg,rgba(215,250,255,.95),rgba(95,227,255,.82));color:#052030;box-shadow:inset 0 1px 0 #fff,0 0 18px rgba(95,227,255,.45)}
+.tab-button.active::after{color:#052030}
+.row-items{background:rgba(3,18,32,.35);border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+#lang-switch{background:rgba(255,255,255,.1);border-color:var(--line);box-shadow:var(--shine);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.dialog,.tooltip{background-color:rgba(10,32,50,.82)}
+div#picker{background:rgba(5,20,34,.78);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.hd,.card,[id^=tab-]:not(button),#dragzone,.dialog,div#picker,#lang-switch{background-color:#12293b}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}

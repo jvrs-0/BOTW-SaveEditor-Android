@@ -51,6 +51,13 @@ class GameData(private val context: Context) {
             name to position
         }.sortedBy { it.first }
     }
+    /** Titik muncul saat fast travel ke shrine: (nama, posisi). */
+    val shrines by lazy {
+        context.assets.open("shrines.txt").bufferedReader().useLines { lines ->
+            lines.map { it.split(';') }
+                .map { p -> p[1] to FloatArray(3) { p[it + 2].toFloat() } }.toList()
+        }
+    }
     /** Data editor master (besar): akses pertama harus dari thread latar. */
     val master by lazy {
         context.assets.open("master.txt").bufferedReader().useLines { lines ->

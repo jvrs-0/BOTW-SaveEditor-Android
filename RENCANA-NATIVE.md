@@ -32,7 +32,8 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - Versi 0.9.0 (menu pengaturan): aman, tidak crash
 - Versi 0.10.0 (UI liquid glass): aman
 - Versi 0.11.0 (layar awal baru): aman, tidak crash
-- Versi 0.12.0 (ringkasan perubahan, teleport, progres, kelola backup, set favorit): belum di-build dan diuji
+- Versi 0.12.0 (ringkasan perubahan, teleport, progres, kelola backup, set favorit): aman
+- Versi 0.13.0 (menu Shrine, 120 shrine): belum di-build dan belum diuji; sebagian nama masih nomor
 
 ## Tahapan
 
@@ -84,12 +85,12 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 ### 9. Layar awal (selesai)
 - [x] Kartu Buka Save, ringkasan fitur, panduan, ikon menu bawah (0.11.0, aman)
 
-### 10. Fitur tambahan (kode ada, belum diuji)
-- [ ] Ringkasan perubahan sebelum menyimpan (0.12.0)
-- [ ] Teleport dari daftar lokasi (0.12.0)
-- [ ] Progres korok, lokasi, dan mini-boss (0.12.0)
-- [ ] Kelola backup: nama, bagikan, hapus (0.12.0)
-- [ ] Set item favorit (0.12.0)
+### 10. Fitur tambahan (selesai)
+- [x] Ringkasan perubahan sebelum menyimpan (0.12.0, aman)
+- [x] Teleport dari daftar lokasi (0.12.0, aman)
+- [x] Progres korok, lokasi, dan mini-boss (0.12.0, aman)
+- [x] Kelola backup: nama, bagikan, hapus (0.12.0, aman)
+- [x] Set item favorit (0.12.0, aman)
 
 ### Sebelum rilis
 - [ ] Uji menyeluruh sekali lagi
@@ -145,3 +146,7 @@ gh run view --log-failed
 id=$(gh run list --workflow=build-apk.yml --branch native --status success -L 1 --json databaseId -q '.[0].databaseId') &&
 gh run download $id -n BOTW-Native-apk -D ~/storage/downloads/botw-$(date +%m%d-%H%M)
 ```
+
+### 11. Menu Shrine (kode ada, belum diuji)
+- [ ] Tab Dunia > Shrine: teleport ke 120 shrine (0.13.0)
+- [ ] Lengkapi nama dari LocationMarker.csv

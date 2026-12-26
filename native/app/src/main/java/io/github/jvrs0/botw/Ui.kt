@@ -50,6 +50,7 @@ fun Screen(app: MainActivity) {
     var section by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf("weapons") }
     var horses by remember { mutableStateOf(false) }
+    var shrines by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> app.open(u) } }
     val saver = rememberLauncherForActivityResult(
@@ -83,15 +84,16 @@ fun Screen(app: MainActivity) {
                     CATEGORIES.forEach { (key, id, en) -> GlassChip(tr(id, en), category == key) { category = key } }
                 }
                 if (section == 2) ChipRow {
-                    GlassChip(tr("Peta", "Map"), !horses) { horses = false }
-                    GlassChip(tr("Kuda", "Horses"), horses) { horses = true }
+                    GlassChip(tr("Peta", "Map"), !horses && !shrines) { horses = false; shrines = false }
+                    GlassChip(tr("Kuda", "Horses"), horses) { horses = true; shrines = false }
+                    GlassChip("Shrine", shrines) { shrines = true; horses = false }
                 }
                 // key: isi dan posisi scroll dibuat ulang saat file atau halaman berganti
-                key(file, section, category, horses) {
+                key(file, section, category, horses to shrines) {
                     when (section) {
                         0 -> Stats(app.game, file.editor)
                         1 -> Items(app, file.editor, category)
-                        2 -> if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
+                        2 -> if (shrines) Shrines(app.game, file.editor) else if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
                         else -> Master(app.game, file.editor)
                     }
                 }

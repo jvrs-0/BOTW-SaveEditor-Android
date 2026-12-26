@@ -10,6 +10,12 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class Item(val id: String, val name: String, val category: String, val sheet: String, val icon: Int)
 
+const val BOOL = 1
+const val S32 = 3
+const val F32 = 5
+
+class MasterKey(val hash: Int, val type: Int, val name: String)
+
 class GameData(private val context: Context) {
     private val json by lazy { JSONObject(context.assets.open("data.json").bufferedReader().use { it.readText() }) }
     val items by lazy {
@@ -27,6 +33,13 @@ class GameData(private val context: Context) {
         (0 until a.length()).map { a.getJSONArray(it) }.map { p ->
             Place(p.getLong(0).toInt(),
                 if (p.length() < 4) null else FloatArray(3) { p.getDouble(it + 1).toFloat() })
+        }
+    }
+    /** Data editor master (besar): akses pertama harus dari thread latar. */
+    val master by lazy {
+        context.assets.open("master.txt").bufferedReader().useLines { lines ->
+            lines.map { it.split(';', limit = 3) }
+                .map { MasterKey(it[0].toLong().toInt(), it[1].toInt(), it[2]) }.toList()
         }
     }
     private fun pairs(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getLong(0) to p.getString(1) } }

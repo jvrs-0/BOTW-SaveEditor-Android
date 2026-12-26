@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 
 private val TABS = listOf("stats" to "Statistik", "weapons" to "Senjata", "bows" to "Busur", "shields" to "Perisai",
-    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda", "world" to "Peta")
+    "clothes" to "Pakaian", "materials" to "Bahan", "food" to "Makanan", "other" to "Lainnya", "horses" to "Kuda", "world" to "Peta", "master" to "Master")
 private val MASTER = Regex("Weapon_Sword_07\\d")
 private val full = Modifier.fillMaxWidth()
 
@@ -65,6 +65,7 @@ fun Screen(app: MainActivity) {
                     "stats" -> Stats(app.game, file.editor)
                     "horses" -> Horses(app.game, file.editor)
                     "world" -> World(app.game, file.editor)
+                    "master" -> Master(app.game, file.editor)
                     else -> Items(app.game, file.editor, TABS[tab].first)
                 }
             }
@@ -235,6 +236,60 @@ private fun World(game: GameData, e: Editor) {
                 }
                 OutlinedButton({ run { e.clearPins(); tr("Semua pin dihapus", "All pins cleared") } }, full) {
                     Text(tr("Hapus semua pin", "Clear all pins"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Master(game: GameData, e: Editor) {
+    val original = remember { e.snapshot() }
+    var version by remember { mutableIntStateOf(0) }
+    var changed by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    // hanya hash yang memang ada di save ini
+    val all by produceState<List<MasterKey>?>(null) {
+        value = withContext(Dispatchers.Default) { game.master.filter { e.has(it.hash) } }
+    }
+    val found by produceState<List<MasterKey>?>(null, all, search) {
+        value = all?.let { list ->
+            withContext(Dispatchers.Default) { list.filter { it.name.contains(search.trim(), true) } }
+        }
+    }
+
+    Column {
+        Text(tr("Salah ubah bisa merusak progres. Pakai save cadangan.", "Wrong edits can break progress. Use a backup save."),
+            style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(search, { search = it }, full, label = { Text(tr("Cari nama hash", "Search hash name")) }, singleLine = true)
+        if (changed) TextButton({ e.restore(original); changed = false; version++ }) {
+            Text(tr("Batalkan semua ubahan master", "Undo all master changes"))
+        }
+        val list = found
+        if (list == null) LinearProgressIndicator(full)
+        else {
+            Text("${list.size} " + tr("data", "entries"), style = MaterialTheme.typography.bodySmall)
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(list, key = { "$version-${it.hash}-${it.name}" }, contentType = { it.type }) { key ->
+                    Column(full) {
+                        Text(key.name)
+                        when (key.type) {
+                            BOOL -> {
+                                var on by remember { mutableStateOf(e.u32(key.hash) != 0L) }
+                                Switch(on, { on = it; e.setU32(key.hash, if (it) 1 else 0); changed = true })
+                            }
+                            S32 -> Field(tr("Angka", "Number"), e.u32(key.hash).toInt().toString(), true) { s ->
+                                val v = s.toIntOrNull()
+                                if (v != null) { e.setU32(key.hash, v.toLong()); changed = true }
+                                v != null
+                            }
+                            F32 -> Field(tr("Desimal", "Decimal"), e.float(key.hash).toString(), true) { s ->
+                                val v = s.toFloatOrNull()?.takeIf { it.isFinite() }
+                                if (v != null) { e.setFloat(key.hash, v); changed = true }
+                                v != null
+                            }
+                        }
+                    }
                 }
             }
         }

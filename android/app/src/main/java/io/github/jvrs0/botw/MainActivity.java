@@ -14,6 +14,8 @@ public class MainActivity extends Activity {
     private static final int OPEN = 1, SAVE = 2;
     private ValueCallback<Uri[]> picker;
     private byte[] pending;
+    private Uri source;                 // file yang dibuka, untuk ditimpa langsung
+    private volatile boolean backedUp;  // timpa hanya jika salinan backup berhasil
 
     @Override
     protected void onCreate(Bundle state) {
@@ -43,7 +45,7 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picker != null) picker.onReceiveValue(null);
                 picker = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 startActivityForResult(i, OPEN);
@@ -111,6 +113,7 @@ public class MainActivity extends Activity {
             android.util.Log.w("BOTW", "Salinan backup gagal", e);
             return;
         }
+        backedUp = true;
         java.io.File[] all = backups();
         for (int i = 20; i < all.length; i++) all[i].delete();
     }
@@ -137,7 +140,7 @@ public class MainActivity extends Activity {
             if (!f.getName().equals(file)) continue;
             try {
                 byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
-                save(file.substring(file.indexOf('-') + 1), Base64.encodeToString(bytes, Base64.DEFAULT));
+                saveAs(file.substring(file.indexOf('-') + 1), Base64.encodeToString(bytes, Base64.DEFAULT));
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this, "Gagal membaca backup", Toast.LENGTH_LONG).show());
             }
@@ -146,6 +149,28 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface
     public void save(String name, String data) {
+        runOnUiThread(() -> {
+            if (source == null || !backedUp) { saveAs(name, data); return; }
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Simpan ke mana?")
+                .setPositiveButton("Timpa file asli", (d, w) -> overwrite(name, data))
+                .setNegativeButton("Simpan sebagai", (d, w) -> saveAs(name, data))
+                .setNeutralButton("Batal", null)
+                .show();
+        });
+    }
+
+    private void overwrite(String name, String data) {
+        try (OutputStream out = getContentResolver().openOutputStream(source, "wt")) {
+            out.write(Base64.decode(data, Base64.DEFAULT));
+            Toast.makeText(this, "File asli diperbarui", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak bisa menimpa, pilih lokasi lain", Toast.LENGTH_LONG).show();
+            saveAs(name, data);
+        }
+    }
+
+    private void saveAs(String name, String data) {
         pending = Base64.decode(data, Base64.DEFAULT);
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -158,6 +183,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         Uri uri = (result == RESULT_OK && data != null) ? data.getData() : null;
         if (request == OPEN && picker != null) {
+            if (uri != null) { source = uri; backedUp = false; }
             picker.onReceiveValue(uri == null ? null : new Uri[]{uri});
             picker = null;
         } else if (request == SAVE && uri != null && pending != null) {

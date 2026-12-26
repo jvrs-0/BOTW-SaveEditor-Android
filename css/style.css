@@ -72,6 +72,8 @@ div#picker{background:rgba(5,20,34,.78);-webkit-backdrop-filter:var(--blur);back
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 
 /* preset, edit massal, backup */
-.presets button,.bulk button,.bulk input,.bulk select,#restore button{display:block;width:100%;margin-top:8px}
+.presets button,.bulk button,.bulk input,.bulk select,#restore button,#ask button{display:block;width:100%;margin-top:8px}
 .restore-open{display:block;width:100%;max-width:760px;margin:12px auto}
-#restore{position:fixed;inset:0;z-index:9000;overflow:auto;padding:48px 16px;background:rgba(5,20,34,.94)}
+#restore,#ask{position:fixed;inset:0;z-index:9000;overflow:auto;padding:48px 16px;background:rgba(5,20,34,.94)}
+#ask h3,#ask p,#ask button{max-width:600px;margin-left:auto;margin-right:auto}
+button:disabled{opacity:.45}

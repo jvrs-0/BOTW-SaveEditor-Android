@@ -126,8 +126,8 @@ fun GlyphIcon(glyph: Glyph, color: Color, size: Dp = 22.dp) {
                 cubicTo(19 * u, -1 * u, 28 * u, 11 * u, 12 * u, 21 * u)
                 close()
             }, color)
-            Glyph.SWORD -> { line(20f, 4f, 8f, 16f); line(5f, 13f, 11f, 19f); line(8f, 16f, 4f, 20f) }
-            Glyph.PIN -> { ring(12f, 9f, 6f); line(7f, 13f, 12f, 21f); line(17f, 13f, 12f, 21f); drawCircle(color, 2 * u, at(12f, 9f)) }
+            Glyph.SWORD -> { val p = androidx.compose.ui.graphics.Path(); listOf(21f to 3f, 20f to 8f, 11f to 17f, 7f to 13f, 16f to 4f).forEachIndexed { i, (x, y) -> val o = at(x, y); if (i == 0) p.moveTo(o.x, o.y) else p.lineTo(o.x, o.y) }; p.close(); drawPath(p, color); val cap = androidx.compose.ui.graphics.StrokeCap.Round; drawLine(color, at(5f, 12f), at(12f, 19f), 2.6f * u, cap); drawLine(color, at(8.5f, 15.5f), at(5f, 19f), 2.6f * u, cap); drawCircle(color, 1.9f * u, at(4.2f, 19.8f)) }
+            Glyph.PIN -> { line(3f, 6f, 9f, 3f); line(9f, 3f, 15f, 6f); line(15f, 6f, 21f, 3f); line(21f, 3f, 21f, 18f); line(21f, 18f, 15f, 21f); line(15f, 21f, 9f, 18f); line(9f, 18f, 3f, 21f); line(3f, 21f, 3f, 6f); line(9f, 3f, 9f, 18f); line(15f, 6f, 15f, 21f) }
         }
     }
 }

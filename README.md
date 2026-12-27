@@ -17,3 +17,7 @@ Open `index.html` in your browser, then select `game_data.sav`. / File Zip
 - FileSaver.js: **eligrey**, [FileSaver.js](https://github.com/eligrey/FileSaver.js)
 
 Fan project, not affiliated with Nintendo. The Legend of Zelda and its game assets belong to Nintendo.
+
+## Kredit
+
+- Data shrine dan lokasi: BOTW-Map-Android-ID (yalincc/BOTWmap)

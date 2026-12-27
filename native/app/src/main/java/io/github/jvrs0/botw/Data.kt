@@ -51,11 +51,12 @@ class GameData(private val context: Context) {
             name to position
         }.sortedBy { it.first }
     }
-    /** Titik muncul saat fast travel ke shrine: (nama, posisi). */
+    /** Shrine: posisi teleport, wilayah menara, dan flag status. */
     val shrines by lazy {
         context.assets.open("shrines.txt").bufferedReader().useLines { lines ->
-            lines.map { it.split(';') }
-                .map { p -> p[1] to FloatArray(3) { p[it + 2].toFloat() } }.toList()
+            lines.map { it.split(';') }.map { p ->
+                Shrine(p[0], FloatArray(3) { p[it + 1].toFloat() }, p[4], p[5] == "1", p[6].toInt(), p[7].toInt())
+            }.toList()
         }
     }
     /** Data editor master (besar): akses pertama harus dari thread latar. */

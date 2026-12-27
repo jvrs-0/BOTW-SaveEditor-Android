@@ -33,7 +33,8 @@ Editor save BOTW tanpa WebView, lebih ringan saat scroll. Versi WebView tetap ad
 - Versi 0.10.0 (UI liquid glass): aman
 - Versi 0.11.0 (layar awal baru): aman, tidak crash
 - Versi 0.12.0 (ringkasan perubahan, teleport, progres, kelola backup, set favorit): aman
-- Versi 0.13.0 (menu Shrine, 120 shrine): belum di-build dan belum diuji; sebagian nama masih nomor
+- Versi 0.13.0 (menu Shrine, 120 shrine): aman
+- Versi 0.13.1 (nama shrine lengkap): belum di-build
 
 ## Tahapan
 
@@ -126,8 +127,8 @@ cd "${R:?folder repo tidak ketemu}"
 ### 1. Pasang ZIP, push, build
 Ganti nama ZIP dan pesan commit.
 ```bash
-unzip -o ~/storage/downloads/BOTW-native-0.12.0.zip &&
-git add native RENCANA-NATIVE.md && git commit -m "0.12.0: fitur tambahan" &&
+unzip -o ~/storage/downloads/BOTW-native-0.13.1.zip &&
+git add native RENCANA-NATIVE.md && git commit -m "0.13.1: nama shrine lengkap" &&
 git push && gh workflow run build-apk.yml --ref native
 ```
 
@@ -147,6 +148,34 @@ id=$(gh run list --workflow=build-apk.yml --branch native --status success -L 1 
 gh run download $id -n BOTW-Native-apk -D ~/storage/downloads/botw-$(date +%m%d-%H%M)
 ```
 
-### 11. Menu Shrine (kode ada, belum diuji)
-- [ ] Tab Dunia > Shrine: teleport ke 120 shrine (0.13.0)
-- [ ] Lengkapi nama dari LocationMarker.csv
+### 11. Menu Shrine
+- [x] Tab Dunia > Shrine: teleport ke 120 shrine (0.13.0, aman)
+- [x] Lengkapi nama dari LocationMarker.csv (0.13.1)
+- [ ] Shrine DLC (16) belum ada datanya
+
+## Rencana rilis F-Droid
+F-Droid mem-build dari source; APK tidak diunggah. Panduan: https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
+
+### Syarat
+- Repo publik berisi source terbaru, lisensi FOSS (sudah MIT)
+- Semua dependensi dan alat build FOSS
+- Tag rilis sesuai versionName (misal v0.13.0), versionCode naik tiap rilis
+- Akun GitLab untuk merge request ke fdroiddata
+
+### Tahapan
+- [ ] Pastikan applicationId final (io.github.jvrs0.botw.native2)
+- [ ] PENGHALANG: assets/*.png berisi ikon item dari game (milik Nintendo); hapus atau ganti dengan gambar sendiri
+- [ ] Cek data dan nama terkait Nintendo yang masuk APK
+- [x] README sudah menyebut proyek fan, bukan resmi Nintendo
+- [ ] Branch yang dirilis berisi source final
+- [ ] fastlane/metadata/android/en-US/short_description.txt (< 80 karakter, tanpa titik di akhir)
+- [ ] fastlane/metadata/android/en-US/full_description.txt
+- [ ] fastlane/metadata/android/en-US/changelogs/<versionCode>.txt (maks 500 karakter)
+- [ ] fastlane/metadata/android/en-US/images/icon.png dan phoneScreenshots/
+- [ ] Buat tag v* (paling akhir, setelah semua siap)
+- [ ] Fork fdroiddata, buat metadata/io.github.jvrs0.botw.native2.yml (subdir: native/app)
+- [ ] Ajukan merge request dan jawab masukan reviewer
+
+### Catatan
+- Tanda tangan APK F-Droid bisa berbeda dari versi GitHub: pengguna harus uninstall dulu, amankan backup save
+- Alternatif: IzzyOnDroid (mengambil APK dari GitHub Releases)

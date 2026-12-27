@@ -14,6 +14,11 @@ const val HORSE_MANES = 0x9c6cfd3f.toInt()
 const val HORSE_TYPES = 0xc247b696.toInt()
 const val ITEMS = 0x5f283289
 const val QUANTITY = 0x6a09fc59
+const val EQUIPPED = 0x824892be.toInt()
+/** Data masakan, urut sesuai barang di kategori makanan: hash ke jumlah rekaman per barang. */
+private val COOK = listOf(0xff95a905.toInt() to 2, 0x88929993.toInt() to 2, 0xda60b8cd.toInt() to 2) +
+    listOf("CookMaterialName0", "CookMaterialName1", "CookMaterialName2", "CookMaterialName3", "CookMaterialName4")
+        .map { java.util.zip.CRC32().apply { update(it.toByteArray()) }.value.toInt() to 16 }
 
 // jenis dasar (ganjil); jenis larik = jenis dasar + 1
 const val BOOL = 1
@@ -94,6 +99,34 @@ class Editor(val data: ByteArray, info: SaveInfo) {
         setItemName(n, id)
         setQuantity(n, quantity)
         return true
+    }
+
+    /** Geser isi larik naik satu barang mulai dari from; sisa slot kosong tetap seperti aslinya. */
+    private fun shift(hash: Int, words: Int, from: Int) {
+        val count = size(hash) / words
+        if (from !in 0 until count) return
+        for (r in from * words until (count - 1) * words) buf.putInt(at(hash, r), buf.getInt(at(hash, r + words)))
+    }
+
+    /**
+     * Hapus barang ke-i beserta data yang urutannya mengikuti.
+     * rank: posisinya di antara barang sekategori (untuk busur, panah tidak dihitung); -1 jika tidak ada.
+     */
+    fun removeItem(i: Int, category: String, rank: Int) {
+        val count = items().size
+        if (i !in 0 until count) return
+        val full = count == size(ITEMS) / 16
+        shift(ITEMS, 16, i)
+        shift(QUANTITY, 1, i)
+        shift(EQUIPPED, 1, i)
+        // daftar penuh: slot terakhir harus dikosongkan sendiri
+        if (full) {
+            setText(ITEMS, count - 1, "")
+            setQuantity(count - 1, 0)
+        }
+        MODIFIERS[category]?.let { (flags, values) -> shift(flags, 1, rank); shift(values, 1, rank) }
+        if (category == "food") COOK.forEach { (hash, words) -> shift(hash, words, rank) }
+        names = null
     }
 
     fun snapshot() = data.clone()

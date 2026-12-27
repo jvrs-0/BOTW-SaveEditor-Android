@@ -468,6 +468,7 @@ private fun Items(app: MainActivity, e: Editor, category: String) {
     var search by remember { mutableStateOf("") }
     var undo by remember { mutableStateOf<ByteArray?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var deleting by remember { mutableStateOf<Int?>(null) }
     var filter by remember { mutableStateOf("") }
     // naik setiap ada ubahan di panel, supaya kotak di grid ikut diperbarui
     var tick by remember { mutableIntStateOf(0) }
@@ -551,6 +552,29 @@ private fun Items(app: MainActivity, e: Editor, category: String) {
         favorites = false
     }
 
+    deleting?.takeIf { it in shown }?.let { i ->
+        val id = all[i]
+        val risky = category == "other" || MASTER.matches(id)
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(tr("Hapus barang?", "Delete item?")) },
+            text = {
+                Text(game.item(id).name + if (risky) "\n\n" + tr(
+                    "Ini barang penting. Menghapusnya bisa merusak progres atau quest.",
+                    "This is a key item. Deleting it can break progress or quests.") else "")
+            },
+            confirmButton = {
+                TextButton({
+                    undo = e.snapshot()
+                    val rank = if (category in MODIFIERS) modded[i] ?: -1 else shown.indexOf(i)
+                    e.removeItem(i, category, rank)
+                    deleting = null; selected = null; version++
+                }) { Text(tr("Hapus", "Delete")) }
+            },
+            dismissButton = { TextButton({ deleting = null }) { Text(tr("Batal", "Cancel")) } }
+        )
+    }
+
     selected?.takeIf { it in shown }?.let { i ->
         val item = game.item(all[i])
         ModalBottomSheet({ selected = null }) {
@@ -566,6 +590,7 @@ private fun Items(app: MainActivity, e: Editor, category: String) {
                         }
                     }
                     GlassChip(tr("Ganti barang", "Change item")) { search = ""; editing = i }
+                    GlassChip(tr("Hapus barang", "Delete item"), tint = Gold) { deleting = i }
                     if (category == "clothes") {
                         Text(tr("Warna", "Color"), color = Muted)
                         Choice(game.dyes, color) { color = it; e.setQuantity(i, it); tick++ }

@@ -18,19 +18,32 @@ fun changes(
     val old = Editor(original, info)
     val before = old.items()
     val after = now.items()
-    for (i in 0 until maxOf(before.size, after.size)) {
+    // urutan bersama terpanjang, berdasarkan nama barang
+    val common = Array(before.size + 1) { IntArray(after.size + 1) }
+    for (i in before.indices.reversed()) for (j in after.indices.reversed()) {
+        common[i][j] = if (before[i] == after[j]) common[i + 1][j + 1] + 1
+        else maxOf(common[i + 1][j], common[i][j + 1])
+    }
+    var i = 0
+    var j = 0
+    while (i < before.size || j < after.size) {
         val a = before.getOrNull(i)
-        val b = after.getOrNull(i)
-        val qa = if (a != null) old.quantity(i) else 0L
-        val qb = if (b != null) now.quantity(i) else 0L
-        if (a == b && qa == qb) continue
-        val detail = when {
-            a == null -> t("ditambah", "added") + ": ${itemName(b!!)} ($qb)"
-            b == null -> t("dihapus", "removed") + ": ${itemName(a)}"
-            a != b -> "${itemName(a)} ($qa) → ${itemName(b)} ($qb)"
-            else -> "${itemName(a)}: $qa → $qb"
+        val b = after.getOrNull(j)
+        if (a != null && a == b) {
+            val qa = old.quantity(i)
+            val qb = now.quantity(j)
+            if (qa != qb) result.add(Change("Slot #$j", "${itemName(a)}: $qa → $qb"))
+            i++; j++
+        } else if (a != null && b != null && common[i + 1][j + 1] == common[i][j]) {
+            result.add(Change("Slot #$j", "${itemName(a)} (${old.quantity(i)}) → ${itemName(b)} (${now.quantity(j)})"))
+            i++; j++
+        } else if (b == null || (a != null && common[i + 1][j] >= common[i][j + 1])) {
+            result.add(Change("Slot #$i", t("dihapus", "removed") + ": ${itemName(a!!)}"))
+            i++
+        } else {
+            result.add(Change("Slot #$j", t("ditambah", "added") + ": ${itemName(b)} (${now.quantity(j)})"))
+            j++
         }
-        result.add(Change("Slot #$i", detail))
     }
 
     val x = ByteBuffer.wrap(original).order(info.order)

@@ -29,3 +29,17 @@ jobs:
         with:
           name: BOTW-Native-apk
           path: native/app/build/outputs/apk/release/app-release.apk
+      - name: Cadangkan keystore
+        env:
+          BACKUP_PASS: ${{ secrets.BACKUP_PASS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$BACKUP_PASS"
+          cp "$KEYSTORE_FILE" botw.jks
+          printf '%s' "$KEYSTORE_PASSWORD" > password.txt
+          tar cz botw.jks password.txt | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASS -out kunci.enc
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kunci
+          path: kunci.enc
+          retention-days: 1

@@ -15,7 +15,7 @@ class Shrine(val name: String, val position: FloatArray, val region: String, val
              val found: Int, val done: Int)
 
 /** 0 belum ditemukan, 1 belum selesai, 2 selesai, -1 tidak ada di save (misalnya tanpa DLC). */
-private fun status(e: Editor, s: Shrine) = when {
+internal fun status(e: Editor, s: Shrine) = when {
     !e.has(s.found) || !e.has(s.done) -> -1
     e.u32(s.done) != 0L -> 2
     e.u32(s.found) != 0L -> 1
@@ -27,11 +27,9 @@ private fun status(e: Editor, s: Shrine) = when {
 fun Shrines(game: GameData, e: Editor) {
     var search by remember { mutableStateOf("") }
     var undo by remember { mutableStateOf<FloatArray?>(null) }
-    var opened by remember { mutableStateOf(emptyList<Place>()) }
     var chosen by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(-1) } // -1 semua
     var open by remember { mutableStateOf(setOf<String>()) }
-    var towers by remember { mutableStateOf(emptyList<Place>()) }
     if (!e.has(POSITION)) {
         Text(tr("Koordinat Link tidak ditemukan", "Link's position not found"))
         return
@@ -52,32 +50,6 @@ fun Shrines(game: GameData, e: Editor) {
             GlassChip(tr("Belum selesai", "Not cleared"), filter == 1) { filter = 1 }
             GlassChip(tr("Selesai", "Cleared"), filter == 2) { filter = 2 }
         }
-        val locked = game.shrines.filter { bulkShrine(it.name, it.dlc) && status(e, it) == 0 }
-        Button({
-            val places = locked.map { Place(it.found, it.position) }
-            e.mark(places)
-            opened = opened + places
-        }, Modifier.fillMaxWidth(), enabled = locked.isNotEmpty()) {
-            Text(tr("Buka shrine non-quest (${locked.size})", "Unlock non-quest shrines (${locked.size})"))
-        }
-        Text(tr("Tanpa DLC, Shrine Quest, dan Great Plateau. Status selesai tidak diubah.",
-            "Skips DLC, Shrine Quest, and Great Plateau shrines. Cleared status is unchanged."),
-            style = MaterialTheme.typography.bodySmall)
-        if (opened.isNotEmpty()) TextButton({
-            opened.forEach { e.setU32(it.hash, 0) }
-            opened = emptyList()
-        }) { Text(tr("Batalkan buka ${opened.size} shrine", "Undo unlocking ${opened.size} shrines")) }
-        val dark = TOWER_FLAGS.filter { e.has(it.hash) && e.u32(it.hash) == 0L }
-        Button({
-            e.mark(dark)
-            towers = dark
-        }, Modifier.fillMaxWidth(), enabled = dark.isNotEmpty()) {
-            Text(tr("Buka semua menara dan peta", "Unlock all towers and map"))
-        }
-        if (towers.isNotEmpty()) TextButton({
-            towers.forEach { e.setU32(it.hash, 0) }
-            towers = emptyList()
-        }) { Text(tr("Batalkan buka menara", "Undo unlocking towers")) }
         val cleared = game.shrines.count { status(e, it) == 2 }
         val total = game.shrines.count { status(e, it) >= 0 }
         Text(tr("$cleared/$total selesai", "$cleared/$total cleared"))
@@ -96,17 +68,8 @@ fun Shrines(game: GameData, e: Editor) {
                     GlassCard(Modifier.fillMaxWidth().clickable {
                         open = if (region in open) open - region else open + region
                     }) {
-                        opened.size // baca state agar kartu diperbarui
                         Text("${if (expanded) "▾" else "▸"} $region · $n/${all.count { status(e, it) >= 0 }}",
                             style = MaterialTheme.typography.titleMedium)
-                        val closed = all.filter { bulkShrine(it.name, it.dlc) && status(e, it) == 0 }
-                        TextButton({
-                            val places = closed.map { Place(it.found, it.position) }
-                            e.mark(places)
-                            opened = opened + places
-                        }, enabled = closed.isNotEmpty()) {
-                            Text(tr("Buka wilayah ini (${closed.size})", "Unlock this region (${closed.size})"))
-                        }
                     }
                 }
                 if (expanded) items(list, key = { it.name }) { s ->
@@ -115,7 +78,6 @@ fun Shrines(game: GameData, e: Editor) {
                         s.position.forEachIndexed { i, v -> e.setFloat(POSITION, v, i) }
                         chosen = s.name
                     }) {
-                        opened.size // baca state agar kartu diperbarui
                         Text(s.name + if (s.dlc) " · DLC" else "")
                         Text(when (status(e, s)) {
                             2 -> tr("✓ Selesai", "✓ Cleared")

@@ -80,3 +80,13 @@ val TOWER_FLAGS: List<Place> = (1..15).filter { it != 7 }.flatMap {
     val n = "%02d".format(java.util.Locale.ROOT, it)
     listOf(Place(crc("MapTower_$n"), null), Place(crc("Location_MapTower$n"), null))
 }
+
+/** Flag Location_DungeonNNN ke Open_DungeonNNN (pintu terbuka, bisa fast travel). */
+private val OPEN_FLAGS: Map<Int, Int> = (0..150).associate {
+    val n = "%03d".format(java.util.Locale.ROOT, it)
+    crc("Location_Dungeon$n") to crc("Open_Dungeon$n")
+}
+
+/** Dua flag yang dibutuhkan supaya sebuah shrine aktif: ditemukan dan terbuka. */
+fun shrineFlags(found: Int): List<Place> =
+    listOfNotNull(Place(found, null), OPEN_FLAGS[found]?.let { Place(it, null) })

@@ -23,7 +23,9 @@ fun Unlock(game: GameData, e: Editor) {
     }
     val regions = remember(revision) {
         game.shrines.groupBy { it.region }.toSortedMap().map { (region, list) ->
-            region to list.filter { bulkShrine(it.name, it.dlc) && status(e, it) == 0 }.map { Place(it.found, it.position) }
+            region to list.filter { bulkShrine(it.name, it.dlc) && status(e, it) >= 0 }
+                .map { shrineFlags(it.found) }
+                .filter { flags -> flags.any { e.has(it.hash) && e.u32(it.hash) == 0L } }
         }.filter { (region, _) -> game.shrines.any { it.region == region && bulkShrine(it.name, it.dlc) } }
     }
     val dark = remember(revision) { TOWER_FLAGS.filter { e.has(it.hash) && e.u32(it.hash) == 0L } }
@@ -36,7 +38,7 @@ fun Unlock(game: GameData, e: Editor) {
                 style = MaterialTheme.typography.bodySmall)
         }
         item {
-            Button({ unlock(shrines) }, full, enabled = shrines.isNotEmpty()) {
+            Button({ unlock(shrines.flatten()) }, full, enabled = shrines.isNotEmpty()) {
                 Text(tr("Buka semua shrine (${shrines.size})", "Unlock all shrines (${shrines.size})"))
             }
         }
@@ -56,7 +58,7 @@ fun Unlock(game: GameData, e: Editor) {
         items(regions, key = { it.first }) { (region, closed) ->
             GlassCard(full) {
                 Text(region, style = MaterialTheme.typography.titleMedium)
-                TextButton({ unlock(closed) }, enabled = closed.isNotEmpty()) {
+                TextButton({ unlock(closed.flatten()) }, enabled = closed.isNotEmpty()) {
                     Text(tr("Buka (${closed.size})", "Unlock (${closed.size})"))
                 }
             }

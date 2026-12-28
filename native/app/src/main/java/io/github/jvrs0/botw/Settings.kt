@@ -1,5 +1,6 @@
 package io.github.jvrs0.botw
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +52,10 @@ fun Settings(app: MainActivity, onRestore: () -> Unit, onClose: () -> Unit) {
                     "MrCheeze: botw-tools" to "https://github.com/MrCheeze/botw-tools",
                     "yalincc: BOTWmap" to "https://github.com/yalincc/BOTWmap",
                     "GitHub: BOTW Save Editor" to "https://github.com/jvrs-0/BOTW-SaveEditor-Android"
-                ).forEach { (label, url) -> TextButton({ runCatching { links.openUri(url) } }) { Text(label) } }
+                ).forEach { (label, url) ->
+                    Text(label, Modifier.fillMaxWidth().clickable { runCatching { links.openUri(url) } }.padding(vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         },
         confirmButton = { TextButton(onClose) { Text(tr("Tutup", "Close")) } }

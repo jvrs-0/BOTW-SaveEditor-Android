@@ -14,8 +14,8 @@ android {
         applicationId 'io.github.jvrs0.botw.native2'
         minSdk 26
         targetSdk 34
-        versionCode 22
-        versionName '0.15.2'
+        versionCode 23
+        versionName '0.15.3'
     }
     if (ks) {
         signingConfigs {

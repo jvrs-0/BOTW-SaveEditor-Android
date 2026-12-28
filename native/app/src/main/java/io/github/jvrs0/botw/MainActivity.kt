@@ -91,6 +91,13 @@ class MainActivity : ComponentActivity() {
     fun renameBackup(backup: java.io.File, label: String) = storage.rename(backup, label)
     fun deleteBackup(backup: java.io.File) = storage.delete(backup)
 
+    fun backupCount() = storage.allBackups().size
+
+    fun exportBackups(uri: Uri) = task {
+        val n = withContext(Dispatchers.IO) { storage.export(uri) }
+        message = tr("$n backup diekspor", "$n backups exported")
+    }
+
     fun shareBackup(backup: java.io.File) {
         try {
             val uri = FileProvider.getUriForFile(this, "$packageName.files", backup)

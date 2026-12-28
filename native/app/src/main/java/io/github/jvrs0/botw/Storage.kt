@@ -8,6 +8,8 @@ import android.provider.MediaStore
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 private const val LIMIT = 30_000_000
 
@@ -20,6 +22,25 @@ class Storage(private val context: Context) {
     fun delete(backup: File) {
         backup.delete()
         rename(backup, "")
+    }
+
+    /** Semua backup internal (sav dan zip). */
+    fun allBackups(): List<File> = File(context.filesDir, "backups").listFiles()
+        ?.filter { it.isFile }?.sortedByDescending { it.name }.orEmpty()
+
+    /** Kemas semua backup ke satu ZIP; nama backup ikut di depan nama file. Mengembalikan jumlahnya. */
+    fun export(uri: Uri): Int {
+        val files = allBackups()
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("File tidak bisa ditulis")
+        ZipOutputStream(out).use { zip ->
+            for (file in files) {
+                val label = label(file).replace(Regex("""[\\/:*?"<>|]"""), "_")
+                zip.putNextEntry(ZipEntry(if (label.isEmpty()) file.name else "${label}_${file.name}"))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+        return files.size
     }
 
     fun read(uri: Uri): ByteArray {

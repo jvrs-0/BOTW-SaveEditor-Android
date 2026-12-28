@@ -36,4 +36,30 @@ class RemoveItemTest {
         e.removeItem(0, "materials", 0)
         assertEquals(listOf("B", "C", "D"), e.items())
     }
+
+    @Test fun removeFoodShiftsCookData() {
+        fun crc(name: String) = java.util.zip.CRC32().apply { update(name.toByteArray()) }.value.toInt()
+        val effect = 0xff95a905.toInt()   // 2 rekaman per barang
+        val material = crc("CookMaterialName0")   // 16 rekaman per barang
+        val data = ByteArray(1027248)
+        val buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).putInt(0, 0x4730).putInt(4, -1)
+        var p = 12
+        for ((hash, count) in listOf(ITEMS to 64, 1 to 16, QUANTITY to 4, EQUIPPED to 4, effect to 8, material to 64)) {
+            repeat(count) { buf.putInt(p, hash); p += 8 }
+        }
+        val e = Editor(data, SaveFile.detect(data)!!)
+        listOf("A", "B", "C").forEachIndexed { i, id ->
+            e.addItem(id, 1)
+            e.setU32(effect, 10L + i, i * 2)
+            e.setU32(effect, 20L + i, i * 2 + 1)
+            e.setText(material, i, "Item_$id")
+        }
+        e.removeItem(1, "food", 1)
+        assertEquals(listOf("A", "C"), e.items())
+        assertEquals(10L, e.u32(effect, 0))
+        assertEquals(12L, e.u32(effect, 2))
+        assertEquals(22L, e.u32(effect, 3))
+        assertEquals("Item_A", e.text(material, 0))
+        assertEquals("Item_C", e.text(material, 1))
+    }
 }

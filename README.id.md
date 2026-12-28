@@ -1,35 +1,24 @@
 # BOTW Save Editor
 
-[English](README.md) | **Bahasa Indonesia**
+[English](README.md) | Bahasa Indonesia
 
-Editor save Android untuk *The Legend of Zelda: Breath of the Wild* (Wii U / Switch), di-fork oleh **jvrs-0**.
+Editor save Zelda: Breath of the Wild (Wii U dan Switch) yang jalan di HP Android. Awalnya fork dari editor web buatan Marc Robledo, lalu app Android-nya dibangun ulang pakai Kotlin.
 
-## [⬇ Unduh APK terbaru](https://github.com/jvrs-0/BOTW-SaveEditor-Android/releases/latest)
+[Unduh APK](https://github.com/jvrs-0/BOTW-SaveEditor-Android/releases/latest)
 
-> **Cadangkan file save sebelum menimpanya.**
+Buka `game_data.sav` (atau ZIP yang berisi save), ubah yang diinginkan, lalu simpan. Bisa edit rupee, hati, stamina, dan isi tas, urus kuda, juga teleport Link ke shrine dan tempat lain.
 
-## Fitur
-- Buka dan simpan `game_data.sav` atau ZIP, dengan backup otomatis
-- Edit rupee, mon, hati, stamina, dan koordinat Link
-- Inventaris: cari, tambah, ganti, dan hapus barang; jumlah, daya tahan, modifier, warna pakaian
-- Kuda, korok, lokasi, dan pin peta
-- Teleport ke lokasi dan shrine, termasuk shrine DLC
-- Ringkasan perubahan sebelum menyimpan
-- Bahasa Indonesia dan Inggris
+Simpan dulu salinan save sebelum diedit. App ini juga membuat backup, tapi ikut hilang kalau app-nya di-uninstall.
 
-## Pasang
-1. Unduh APK dari tautan di atas.
-2. Buka file-nya, lalu izinkan pemasangan dari sumber tersebut kalau Android memintanya.
+Branch `main` berisi versi web lama (tinggal buka `index.html`). App Android-nya ada di branch [`native`](https://github.com/jvrs-0/BOTW-SaveEditor-Android/tree/native).
 
-## Versi web
-Branch `main` berisi versi web: buka `index.html` di browser, lalu pilih file save. Aplikasi native Kotlin ada di branch [`native`](https://github.com/jvrs-0/BOTW-SaveEditor-Android/tree/native).
+## Terima kasih
 
-## Kredit
-- Editor asli: **Marc Robledo**, [savegame-editors](https://github.com/marcrobledo/savegame-editors) (MIT, lihat `LICENSE`)
-- Data nama, korok, lokasi, dan master editor: **MrCheeze**, [botw-tools](https://github.com/MrCheeze/botw-tools)
-- Koordinat lokasi: **captncraig**
-- Perhitungan skor/pengalaman: **cutecryptid**
-- Data shrine dan lokasi: [yalincc/BOTWmap](https://github.com/yalincc/BOTWmap)
-- FileSaver.js: **eligrey**, [FileSaver.js](https://github.com/eligrey/FileSaver.js)
+- [savegame-editors](https://github.com/marcrobledo/savegame-editors), Marc Robledo (MIT, lihat `LICENSE`)
+- [botw-tools](https://github.com/MrCheeze/botw-tools), MrCheeze (nama, korok, lokasi, master editor)
+- captncraig (koordinat lokasi)
+- cutecryptid (perhitungan skor)
+- [BOTWmap](https://github.com/yalincc/BOTWmap), yalincc (data shrine dan lokasi)
+- [FileSaver.js](https://github.com/eligrey/FileSaver.js), eligrey
 
-Proyek penggemar, tidak berafiliasi dengan Nintendo. The Legend of Zelda dan aset gamenya milik Nintendo.
+Ini proyek penggemar, tidak ada hubungannya dengan Nintendo.

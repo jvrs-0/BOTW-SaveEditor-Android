@@ -1,35 +1,24 @@
 # BOTW Save Editor
 
-**English** | [Bahasa Indonesia](README.id.md)
+English | [Bahasa Indonesia](README.id.md)
 
-Android save editor for *The Legend of Zelda: Breath of the Wild* (Wii U / Switch), forked by **jvrs-0**.
+A save editor for Zelda: Breath of the Wild (Wii U and Switch) that runs on your Android phone. It started as a fork of Marc Robledo's web editor, and the Android app has since been rebuilt in Kotlin.
 
-## [⬇ Download the latest APK](https://github.com/jvrs-0/BOTW-SaveEditor-Android/releases/latest)
+[Download the APK](https://github.com/jvrs-0/BOTW-SaveEditor-Android/releases/latest)
 
-> **Back up your save before overwriting it.**
+Open your `game_data.sav` (or a ZIP with the save inside), change what you want, and save. You can edit rupees, hearts, stamina and your inventory, look after horses, and teleport Link to shrines and other places.
 
-## Features
-- Open and save `game_data.sav` or ZIP, with automatic backups
-- Edit rupees, mon, hearts, stamina and Link's coordinates
-- Inventory: search, add, change and delete items; quantity, durability, modifiers, clothing colors
-- Horses, Koroks, locations and map pins
-- Teleport to locations and shrines, including DLC shrines
-- Review changes before saving
-- English and Bahasa Indonesia
+Please keep your own copy of the save first. The app makes backups too, but they're removed if you uninstall it.
 
-## Install
-1. Download the APK from the link above.
-2. Open it and allow installation from this source if Android asks.
+The `main` branch is the old web version (just open `index.html`). The Android app is in the [`native`](https://github.com/jvrs-0/BOTW-SaveEditor-Android/tree/native) branch.
 
-## Web version
-The `main` branch holds the web version: open `index.html` in a browser and select your save. The native Kotlin app lives in the [`native`](https://github.com/jvrs-0/BOTW-SaveEditor-Android/tree/native) branch.
+## Thanks
 
-## Credits
-- Original editor: **Marc Robledo**, [savegame-editors](https://github.com/marcrobledo/savegame-editors) (MIT, see `LICENSE`)
-- Name, Korok, location and master editor data: **MrCheeze**, [botw-tools](https://github.com/MrCheeze/botw-tools)
-- Location coordinates: **captncraig**
-- Score/experience calculation: **cutecryptid**
-- Shrine and location data: [yalincc/BOTWmap](https://github.com/yalincc/BOTWmap)
-- FileSaver.js: **eligrey**, [FileSaver.js](https://github.com/eligrey/FileSaver.js)
+- [savegame-editors](https://github.com/marcrobledo/savegame-editors), Marc Robledo (MIT, see `LICENSE`)
+- [botw-tools](https://github.com/MrCheeze/botw-tools), MrCheeze (names, Koroks, locations, master editor)
+- captncraig (location coordinates)
+- cutecryptid (score calculation)
+- [BOTWmap](https://github.com/yalincc/BOTWmap), yalincc (shrine and location data)
+- [FileSaver.js](https://github.com/eligrey/FileSaver.js), eligrey
 
-Fan project, not affiliated with Nintendo. The Legend of Zelda and its game assets belong to Nintendo.
+This is a fan project and has nothing to do with Nintendo.

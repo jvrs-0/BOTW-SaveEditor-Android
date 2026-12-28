@@ -6,6 +6,27 @@ const val PIN_TYPES = 0x9383490e.toInt()
 const val PIN_POSITIONS = 0xea9def3f.toInt()
 private const val EMPTY_X = -100000f
 
+/** Shrine yang terkait Shrine Quest (42). */
+private val QUEST_SHRINES = setOf(
+    "Zuna Kai", "Ritaag Zumo", "Tu Ka'loh", "Tutsuwa Nima", "Gorae Torr",
+    "Kayra Mah", "Tah Muhl", "Misae Suma", "Joloo Nah", "Sasa Kai",
+    "Kema Zoos", "Dila Maag", "Korsh O'hu", "Dako Tah", "Suma Sahma",
+    "Raqa Zunzo", "Hila Rao", "Tawa Jinn", "Tahno O'ah", "Kam Urog",
+    "Kah Yah", "Lakna Rokee", "Shoqa Tatone", "Qukah Nata", "Shae Katha",
+    "Korgu Chideh", "Mozo Shenno", "Voo Lota", "Bareeda Naag", "Qaza Tokki",
+    "Jitan Sa'mi", "Dagah Keek", "Mezza Lo", "Shai Yota", "Daag Chokah",
+    "Sheem Dagoze", "Ketoh Wawai", "Mijah Rokee", "Keeha Yoog", "Kuhn Sidajj",
+    "Maag Halan", "Toh Yahsa")
+/** Shrine Great Plateau, bagian dari quest utama. */
+private val PLATEAU_SHRINES = setOf(
+    "Oman Au", "Ja Baij", "Keh Namut", "Owa Daim")
+
+/** Boleh dibuka massal: bukan DLC dan tidak terkait quest. */
+fun bulkShrine(name: String, dlc: Boolean): Boolean {
+    val short = name.removeSuffix(" Shrine")
+    return !dlc && short !in QUEST_SHRINES && short !in PLATEAU_SHRINES
+}
+
 /** Penanda di peta: hash penandanya dan posisinya (null jika tidak diketahui). */
 class Place(val hash: Int, val position: FloatArray?)
 

@@ -32,11 +32,30 @@ object Zip {
     fun saves(files: Map<String, ByteArray>) = files.keys
         .filter { it.substringAfterLast('/').equals("game_data.sav", true) && "__MACOSX" !in it }.sorted()
 
-    fun write(files: Map<String, ByteArray>): ByteArray {
+    /** Waktu ubah tiap file di dalam ZIP. */
+    fun times(data: ByteArray): Map<String, Long> {
+        val times = HashMap<String, Long>()
+        ZipInputStream(data.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.time > 0) times[entry.name] = entry.time
+            }
+        }
+        return times
+    }
+
+    /** Gambar slot: caption.jpg di folder yang sama dengan game_data.sav. */
+    fun caption(files: Map<String, ByteArray>, save: String): ByteArray? {
+        val folder = save.substring(0, save.lastIndexOf('/') + 1)
+        return files.entries.firstOrNull { it.key.equals(folder + "caption.jpg", true) }?.value
+    }
+
+    /** times: waktu asli tiap file, supaya tanggal slot tidak berubah setelah disimpan. */
+    fun write(files: Map<String, ByteArray>, times: Map<String, Long> = emptyMap()): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             files.forEach { (name, bytes) ->
-                zip.putNextEntry(ZipEntry(name))
+                zip.putNextEntry(ZipEntry(name).also { entry -> times[name]?.let { entry.time = it } })
                 zip.write(bytes)
                 zip.closeEntry()
             }

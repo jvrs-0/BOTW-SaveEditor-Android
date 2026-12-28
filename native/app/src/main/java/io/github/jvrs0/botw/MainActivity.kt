@@ -29,16 +29,20 @@ import kotlinx.coroutines.withContext
 /** File yang sedang dibuka; files != null jika berasal dari ZIP. */
 class Loaded(
     val uri: Uri, val editor: Editor, val info: SaveInfo,
-    val files: LinkedHashMap<String, ByteArray>?, val path: String?
+    val files: LinkedHashMap<String, ByteArray>?, val path: String?,
+    private val times: Map<String, Long> = emptyMap()
 ) {
     /** Isi saat dibuka (atau terakhir ditimpa), untuk ringkasan perubahan. */
     var original = editor.snapshot()
 
     fun output() = if (files == null) editor.data.clone()
-        else Zip.write(LinkedHashMap(files).apply { put(path!!, editor.data) })
+        else Zip.write(LinkedHashMap(files).apply { put(path!!, editor.data) }, times)
 }
 
-class Pending(val uri: Uri, val files: LinkedHashMap<String, ByteArray>, val slots: List<String>)
+class Pending(
+    val uri: Uri, val files: LinkedHashMap<String, ByteArray>, val slots: List<String>,
+    val times: Map<String, Long>
+)
 
 var english by mutableStateOf(false)
 fun tr(id: String, en: String) = if (english) en else id
@@ -76,9 +80,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun parse(uri: Uri, data: ByteArray, files: LinkedHashMap<String, ByteArray>?, path: String?): Loaded {
+    private fun parse(uri: Uri, data: ByteArray, files: LinkedHashMap<String, ByteArray>?, path: String?,
+                      times: Map<String, Long> = emptyMap()): Loaded {
         val info = SaveFile.detect(data) ?: error(tr("Bukan game_data.sav BOTW yang dikenali", "Not a recognized BOTW game_data.sav"))
-        return Loaded(uri, Editor(data.clone(), info), info, files, path)
+        return Loaded(uri, Editor(data.clone(), info), info, files, path, times)
     }
 
     fun open(uri: Uri) = task { load(uri) }
@@ -158,16 +163,18 @@ class MainActivity : ComponentActivity() {
         if (!zip) loaded = parse(uri, raw, null, null)
         else {
             val files = withContext(Dispatchers.IO) { Zip.read(raw) }
-            val slots = Zip.saves(files)
+            val times = withContext(Dispatchers.IO) { Zip.times(raw) }
+            // terbaru di atas, seperti daftar Load di game
+            val slots = Zip.saves(files).sortedByDescending { times[it] ?: 0L }
             require(slots.isNotEmpty()) { tr("Tidak ada game_data.sav di dalam ZIP", "No game_data.sav in the ZIP") }
-            val next = Pending(uri, files, slots)
+            val next = Pending(uri, files, slots, times)
             if (slots.size == 1) select(next, slots[0]) else pending = next
         }
     }
 
     fun select(from: Pending, path: String) {
         pending = null
-        try { loaded = parse(from.uri, from.files.getValue(path), from.files, path) }
+        try { loaded = parse(from.uri, from.files.getValue(path), from.files, path, from.times) }
         catch (e: Exception) { message = tr("Gagal: ${e.message}", "Failed: ${e.message}") }
     }
 

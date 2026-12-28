@@ -2,7 +2,11 @@ package io.github.jvrs0.botw
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -119,7 +123,11 @@ fun Screen(app: MainActivity) {
         AlertDialog(
             onDismissRequest = { app.pending = null },
             title = { Text(tr("Pilih slot save", "Pick a save slot")) },
-            text = { LazyColumn { items(p.slots) { TextButton({ app.select(p, it) }) { Text(it) } } } },
+            text = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(p.slots) { slot -> SlotRow(p, slot) { app.select(p, slot) } }
+                }
+            },
             confirmButton = { TextButton({ app.pending = null }) { Text(tr("Batal", "Cancel")) } }
         )
     }
@@ -129,6 +137,25 @@ fun Screen(app: MainActivity) {
         SaveDialog(app, f, onDismiss = { saving = false },
             onSaveAs = { saving = false; saver.launch(if (f.files == null) "game_data.sav" else "save-edit.zip") },
             onOverwrite = { saving = false; app.save(f.uri) })
+    }
+}
+
+/** Satu slot di dalam ZIP: gambar caption.jpg, nama folder, dan tanggal file. */
+@Composable
+private fun SlotRow(p: Pending, slot: String, pick: () -> Unit) {
+    val image = remember(p, slot) {
+        Zip.caption(p.files, slot)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+    }
+    Row(full.clickable(onClick = pick), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (image != null) Image(image, null, Modifier.width(128.dp).aspectRatio(16f / 9f), contentScale = ContentScale.Crop)
+        Column {
+            Text(slot.substringBeforeLast('/', "").ifEmpty { slot })
+            p.times[slot]?.let {
+                Text(SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date(it)),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

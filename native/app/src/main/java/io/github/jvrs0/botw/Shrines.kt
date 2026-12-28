@@ -56,7 +56,7 @@ fun Shrines(game: GameData, e: Editor) {
         Button({
             val places = locked.map { Place(it.found, it.position) }
             e.mark(places)
-            opened = places
+            opened = opened + places
         }, Modifier.fillMaxWidth(), enabled = locked.isNotEmpty()) {
             Text(tr("Buka shrine non-quest (${locked.size})", "Unlock non-quest shrines (${locked.size})"))
         }
@@ -99,6 +99,14 @@ fun Shrines(game: GameData, e: Editor) {
                         opened.size // baca state agar kartu diperbarui
                         Text("${if (expanded) "▾" else "▸"} $region · $n/${all.count { status(e, it) >= 0 }}",
                             style = MaterialTheme.typography.titleMedium)
+                        val closed = all.filter { bulkShrine(it.name, it.dlc) && status(e, it) == 0 }
+                        TextButton({
+                            val places = closed.map { Place(it.found, it.position) }
+                            e.mark(places)
+                            opened = opened + places
+                        }, enabled = closed.isNotEmpty()) {
+                            Text(tr("Buka wilayah ini (${closed.size})", "Unlock this region (${closed.size})"))
+                        }
                     }
                 }
                 if (expanded) items(list, key = { it.name }) { s ->

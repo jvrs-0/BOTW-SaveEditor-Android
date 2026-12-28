@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -44,6 +45,13 @@ fun Settings(app: MainActivity, onRestore: () -> Unit, onClose: () -> Unit) {
                 Text(tr("Fork oleh jvrs-0. Editor asli: Marc Robledo (MIT). Data: MrCheeze, captncraig.\nProyek penggemar, tidak berafiliasi dengan Nintendo.",
                     "Forked by jvrs-0. Original editor: Marc Robledo (MIT). Data: MrCheeze, captncraig.\nFan project, not affiliated with Nintendo."),
                     style = MaterialTheme.typography.bodySmall)
+                val links = LocalUriHandler.current
+                listOf(
+                    "Marc Robledo: savegame-editors" to "https://github.com/marcrobledo/savegame-editors",
+                    "MrCheeze: botw-tools" to "https://github.com/MrCheeze/botw-tools",
+                    "yalincc: BOTWmap" to "https://github.com/yalincc/BOTWmap",
+                    "GitHub: BOTW Save Editor" to "https://github.com/jvrs-0/BOTW-SaveEditor-Android"
+                ).forEach { (label, url) -> TextButton({ runCatching { links.openUri(url) } }) { Text(label) } }
             }
         },
         confirmButton = { TextButton(onClose) { Text(tr("Tutup", "Close")) } }

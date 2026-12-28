@@ -40,7 +40,7 @@ fun Settings(app: MainActivity, onRestore: () -> Unit, onClose: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text(tr("Tentang", "About"), style = MaterialTheme.typography.titleSmall)
-                Text("BOTW Native $version", style = MaterialTheme.typography.bodyMedium)
+                Text("BOTW Save Editor $version", style = MaterialTheme.typography.bodyMedium)
                 Text(tr("Fork oleh jvrs-0. Editor asli: Marc Robledo (MIT). Data: MrCheeze, captncraig.\nProyek penggemar, tidak berafiliasi dengan Nintendo.",
                     "Forked by jvrs-0. Original editor: Marc Robledo (MIT). Data: MrCheeze, captncraig.\nFan project, not affiliated with Nintendo."),
                     style = MaterialTheme.typography.bodySmall)

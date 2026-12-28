@@ -65,7 +65,7 @@ fun Screen(app: MainActivity) {
     Column(Modifier.fillMaxSize().glassBackground().safeDrawingPadding()) {
         Row(full.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("BOTW Toolbox", style = MaterialTheme.typography.titleLarge)
+                Text("BOTW", style = MaterialTheme.typography.titleLarge)
                 val info = file?.let { "${it.info.console} · ${it.info.version}" + if (it.info.modded) " (mod)" else "" }
                 Text(listOfNotNull(info ?: tr("Editor save · Wii U / Switch", "Save editor · Wii U / Switch"), app.message.ifEmpty { null }).joinToString(" · "),
                     color = Muted, style = MaterialTheme.typography.bodySmall)

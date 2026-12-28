@@ -72,3 +72,11 @@ fun Editor.clearPins() {
     for (i in 0 until size(PIN_TYPES)) setU32(PIN_TYPES, 0xffffffffL, i)
     for (i in 0 until size(PIN_POSITIONS)) setFloat(PIN_POSITIONS, if (i % 3 == 0) EMPTY_X else 0f, i)
 }
+
+private fun crc(name: String) = java.util.zip.CRC32().apply { update(name.toByteArray()) }.value.toInt()
+
+/** Flag menara: peta wilayah (MapTower_NN) dan titik fast travel. Nomor 07 (Great Plateau, quest utama) dilewati. */
+val TOWER_FLAGS: List<Place> = (1..15).filter { it != 7 }.flatMap {
+    val n = "%02d".format(java.util.Locale.ROOT, it)
+    listOf(Place(crc("MapTower_$n"), null), Place(crc("Location_MapTower$n"), null))
+}

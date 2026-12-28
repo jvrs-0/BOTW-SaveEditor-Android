@@ -31,6 +31,7 @@ fun Shrines(game: GameData, e: Editor) {
     var chosen by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(-1) } // -1 semua
     var open by remember { mutableStateOf(setOf<String>()) }
+    var towers by remember { mutableStateOf(emptyList<Place>()) }
     if (!e.has(POSITION)) {
         Text(tr("Koordinat Link tidak ditemukan", "Link's position not found"))
         return
@@ -66,6 +67,17 @@ fun Shrines(game: GameData, e: Editor) {
             opened.forEach { e.setU32(it.hash, 0) }
             opened = emptyList()
         }) { Text(tr("Batalkan buka ${opened.size} shrine", "Undo unlocking ${opened.size} shrines")) }
+        val dark = TOWER_FLAGS.filter { e.has(it.hash) && e.u32(it.hash) == 0L }
+        Button({
+            e.mark(dark)
+            towers = dark
+        }, Modifier.fillMaxWidth(), enabled = dark.isNotEmpty()) {
+            Text(tr("Buka semua menara dan peta", "Unlock all towers and map"))
+        }
+        if (towers.isNotEmpty()) TextButton({
+            towers.forEach { e.setU32(it.hash, 0) }
+            towers = emptyList()
+        }) { Text(tr("Batalkan buka menara", "Undo unlocking towers")) }
         val cleared = game.shrines.count { status(e, it) == 2 }
         val total = game.shrines.count { status(e, it) >= 0 }
         Text(tr("$cleared/$total selesai", "$cleared/$total cleared"))

@@ -30,6 +30,10 @@ fun Unlock(game: GameData, e: Editor) {
     }
     val dark = remember(revision) { TOWER_FLAGS.filter { e.has(it.hash) && e.u32(it.hash) == 0L } }
     val shrines = regions.flatMap { it.second }
+    val dlc = remember(revision) {
+        game.shrines.filter { it.dlc && status(e, it) >= 0 }.map { shrineFlags(it.found) }
+            .filter { flags -> flags.any { e.has(it.hash) && e.u32(it.hash) == 0L } }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -45,6 +49,16 @@ fun Unlock(game: GameData, e: Editor) {
         item {
             Button({ unlock(dark) }, full, enabled = dark.isNotEmpty()) {
                 Text(tr("Buka semua menara dan peta", "Unlock all towers and map"))
+            }
+        }
+        item {
+            Text(tr("Shrine DLC butuh DLC The Champions' Ballad terpasang. Shrine ini bagian dari quest DLC, jadi membukanya bisa mengganggu quest itu. Pakai salinan save.",
+                "DLC shrines require The Champions' Ballad DLC. They belong to the DLC quest, so unlocking them may break it. Use a copy of your save."),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        item {
+            OutlinedButton({ unlock(dlc.flatten()) }, full, enabled = dlc.isNotEmpty()) {
+                Text(tr("Buka shrine DLC (${dlc.size})", "Unlock DLC shrines (${dlc.size})"))
             }
         }
         if (done.isNotEmpty()) item {

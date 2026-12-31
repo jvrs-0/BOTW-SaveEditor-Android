@@ -1,5 +1,8 @@
 package io.github.jvrs0.botw
 
+import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +13,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -54,13 +64,72 @@ fun Modifier.glassBackground() = drawBehind {
 }
 
 /**
- * Kaca tiruan: isi tembus pandang dan tepi berkilau.
- * Tanpa blur, supaya scroll tetap ringan.
+ * Kaca cair. Android 13+: shader membiaskan latar di tepi permukaan.
+ * Versi lebih lama: kaca tiruan (tembus pandang dan tepi berkilau).
  */
-fun Modifier.glass(shape: Shape = RoundedCornerShape(20.dp), tint: Color = Color.White, strong: Boolean = false) = this
-    .clip(shape)
-    .background(Brush.verticalGradient(listOf(tint.copy(alpha = if (strong) 0.34f else 0.13f), tint.copy(alpha = if (strong) 0.16f else 0.05f))))
-    .border(1.dp, Brush.linearGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.08f), tint.copy(alpha = 0.3f))), shape)
+fun Modifier.glass(shape: Shape = RoundedCornerShape(20.dp), tint: Color = Color.White, strong: Boolean = false): Modifier {
+    val surface = if (Build.VERSION.SDK_INT >= 33) clip(shape).liquid(shape, tint, strong) else clip(shape)
+        .background(Brush.verticalGradient(listOf(tint.copy(alpha = if (strong) 0.34f else 0.13f), tint.copy(alpha = if (strong) 0.16f else 0.05f))))
+    return surface.border(1.dp, Brush.linearGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.08f), tint.copy(alpha = 0.3f))), shape)
+}
+
+// Warna latar di sini harus sama dengan glassBackground()
+private const val LIQUID = """
+uniform float2 size;
+uniform float2 origin;
+uniform float2 screen;
+uniform float radius;
+uniform float bezel;
+uniform float fill;
+layout(color) uniform half4 tint;
+
+half3 glow(half3 base, float2 p, float2 c, float r, half3 color) {
+    return mix(base, color, half(clamp(1.0 - distance(p, c * screen) / (r * screen.x), 0.0, 1.0)));
+}
+half3 back(float2 p) {
+    half3 c = half3(0.031, 0.078, 0.125);
+    c = glow(c, p, float2(0.0, 0.0), 1.0, half3(0.055, 0.353, 0.431));
+    c = glow(c, p, float2(1.05, 0.42), 0.9, half3(0.541, 0.310, 0.118));
+    return glow(c, p, float2(0.15, 1.0), 1.1, half3(0.071, 0.396, 0.373));
+}
+half4 main(float2 p) {
+    float2 v = p - size * 0.5;
+    float2 q = abs(v) - size * 0.5 + radius;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    float2 n = max(q.x, q.y) > 0.0 ? normalize(max(q, 0.0)) : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+    n *= sign(v);
+    float edge = clamp(1.0 + d / bezel, 0.0, 1.0);
+    float2 bend = n * edge * edge * bezel * 4.0;
+    float2 at = origin + p;
+    half3 c = half3(back(at - bend * 1.25).r, back(at - bend).g, back(at - bend * 0.75).b);
+    c = mix(c * 1.12, tint.rgb, half(fill * (1.2 - p.y / size.y * 0.6)));
+    float light = abs(dot(n, float2(-0.6, -0.8)));
+    c += half3(float(pow(edge, 4.0)) * (0.08 + 0.34 * light));
+    return half4(c * 0.92, 0.92);
+}
+"""
+
+@RequiresApi(33)
+private fun Modifier.liquid(shape: Shape, tint: Color, strong: Boolean): Modifier = composed {
+    val view = LocalView.current
+    val shader = remember { RuntimeShader(LIQUID) }
+    val brush = remember { ShaderBrush(shader) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
+        val radius = when (val outline = shape.createOutline(size, layoutDirection, this)) {
+            is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x
+            else -> 0f
+        }
+        shader.setFloatUniform("size", size.width, size.height)
+        shader.setFloatUniform("origin", origin.x, origin.y)
+        shader.setFloatUniform("screen", view.width.toFloat(), view.height.toFloat())
+        shader.setFloatUniform("radius", minOf(radius, size.minDimension / 2))
+        shader.setFloatUniform("bezel", minOf(18.dp.toPx(), size.minDimension / 2))
+        shader.setFloatUniform("fill", if (strong) 0.24f else 0.08f)
+        shader.setColorUniform("tint", tint.toArgb())
+        drawRect(brush)
+    }
+}
 
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

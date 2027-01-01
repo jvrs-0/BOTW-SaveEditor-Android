@@ -56,6 +56,7 @@ fun Screen(app: MainActivity) {
     var horses by remember { mutableStateOf(false) }
     var shrines by remember { mutableStateOf(false) }
     var unlock by remember { mutableStateOf(false) }
+    var quest by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> app.open(u) } }
     val saver = rememberLauncherForActivityResult(
@@ -89,17 +90,18 @@ fun Screen(app: MainActivity) {
                     CATEGORIES.forEach { (key, id, en) -> GlassChip(tr(id, en), category == key) { category = key } }
                 }
                 if (section == 2) ChipRow {
-                    GlassChip(tr("Peta", "Map"), !horses && !shrines && !unlock) { horses = false; shrines = false; unlock = false }
-                    GlassChip(tr("Kuda", "Horses"), horses) { horses = true; shrines = false; unlock = false }
-                    GlassChip("Shrine", shrines) { shrines = true; horses = false; unlock = false }
-                    GlassChip(tr("Buka", "Unlock"), unlock) { unlock = true; horses = false; shrines = false }
+                    GlassChip(tr("Peta", "Map"), !horses && !shrines && !unlock && !quest) { horses = false; shrines = false; unlock = false; quest = false }
+                    GlassChip(tr("Kuda", "Horses"), horses) { horses = true; shrines = false; unlock = false; quest = false }
+                    GlassChip("Shrine", shrines) { shrines = true; horses = false; unlock = false; quest = false }
+                    GlassChip(tr("Buka", "Unlock"), unlock) { unlock = true; horses = false; shrines = false; quest = false }
+                    GlassChip("Quest", quest) { quest = true; horses = false; shrines = false; unlock = false }
                 }
                 // key: isi dan posisi scroll dibuat ulang saat file atau halaman berganti
-                key(file, section, category, Triple(horses, shrines, unlock)) {
+                key(file, section, category, listOf(horses, shrines, unlock, quest)) {
                     when (section) {
                         0 -> Stats(app.game, file.editor)
                         1 -> Items(app, file.editor, category)
-                        2 -> if (unlock) Unlock(app.game, file.editor) else if (shrines) Shrines(app.game, file.editor) else if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
+                        2 -> if (quest) Quests(file.editor) else if (unlock) Unlock(app.game, file.editor) else if (shrines) Shrines(app.game, file.editor) else if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
                         else -> Master(app.game, file.editor)
                     }
                 }

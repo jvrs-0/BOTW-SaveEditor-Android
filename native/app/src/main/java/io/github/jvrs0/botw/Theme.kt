@@ -153,7 +153,7 @@ fun GlassChip(label: String, selected: Boolean = false, tint: Color = Color.Whit
 fun GlassOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
                         content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(24.dp)
-    OutlinedButton(onClick, modifier.glass(shape), enabled = enabled, shape = shape, border = null, content = content)
+    OutlinedButton(onClick, modifier.padding(vertical = 4.dp).glass(shape), enabled = enabled, shape = shape, border = null, content = content)
 }
 
 enum class Glyph { OPEN, SAVE, SETTINGS, MINUS, PLUS, INFO, STATS, BAG, GLOBE, GEAR, HEART, SWORD, PIN }

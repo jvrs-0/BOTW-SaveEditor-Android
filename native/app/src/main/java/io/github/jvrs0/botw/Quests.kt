@@ -28,12 +28,17 @@ private fun status(e: Editor, q: Quest) = when {
     else -> 0
 }
 
-/** Daftar quest dan statusnya. Hanya membaca; flag tidak diubah. */
+/** Daftar quest dan statusnya. Flag hanya diubah lewat tombol Siapkan. */
 @Composable
 fun Quests(game: GameData, e: Editor) {
     var category by remember { mutableStateOf("main") }
     var filter by remember { mutableStateOf(-1) } // -1 semua
     var search by remember { mutableStateOf("") }
+    var asking by remember { mutableStateOf<Preparation?>(null) }
+    var undo by remember { mutableStateOf<ByteArray?>(null) }
+    var message by remember { mutableStateOf("") }
+    // naik setiap save diubah, supaya status di daftar dibaca ulang
+    var revision by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("main" to "Main", "shrine" to "Shrine", "side" to "Side").forEach { (key, label) ->
@@ -48,16 +53,26 @@ fun Quests(game: GameData, e: Editor) {
         }
         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text(tr("Cari quest", "Search quests")) })
+        if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
+        undo?.let { old ->
+            TextButton({ e.restore(old); undo = null; message = ""; revision++ }) {
+                Text(tr("Batalkan yang baru disiapkan", "Undo what was just prepared"))
+            }
+        }
         val group = game.quests.filter { it.category == category }
         val done = group.count { status(e, it) == 2 }
         val total = group.count { status(e, it) >= 0 }
         Text(tr("$done/$total selesai", "$done/$total completed"), style = MaterialTheme.typography.bodySmall)
-        val shown = group.filter {
-            it.title.contains(search.trim(), true) && (filter == -1 || status(e, it) == filter)
+        // revision dibaca supaya daftar dihitung ulang setelah save diubah
+        val shown = revision.let {
+            group.filter {
+                it.title.contains(search.trim(), true) && (filter == -1 || status(e, it) == filter)
+            }
         }
         key(category, filter) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(shown) { q ->
+                    revision.let { } // kartu digambar ulang setelah Siapkan atau batalkan
                     val (label, color) = when (status(e, q)) {
                         2 -> tr("✓ Selesai", "✓ Completed") to Green
                         1 -> tr("Aktif", "Active") to Gold
@@ -67,9 +82,45 @@ fun Quests(game: GameData, e: Editor) {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Text(q.title + if (q.dlc) " · DLC" else "", style = MaterialTheme.typography.titleMedium)
                         Text(label, color = color)
+                        val p = preparation(q.finished)
+                        if (p != null && status(e, q) in 0..1) {
+                            GlassOutlinedButton({ asking = p }, Modifier.fillMaxWidth()) {
+                                Text(tr("Siapkan", "Prepare"))
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+    asking?.let { p ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(tr("Siapkan quest?", "Prepare quest?")) },
+            text = {
+                Text(tr(
+                    "Flag quest dinyalakan dan ${p.itemName} x${p.count} dipastikan ada di inventaris. " +
+                        "Setelah disimpan, bicara dengan ${p.npc} untuk mengambil ${p.rupees} rupee.\n\n" +
+                        (if (p.tested) "Sudah diuji di game." else "Belum diuji di game.") +
+                        " Pakai salinan save.",
+                    "Quest flags are turned on and ${p.itemName} x${p.count} is added if missing. " +
+                        "After saving, talk to ${p.npc} to get ${p.rupees} rupees.\n\n" +
+                        (if (p.tested) "Tested in game." else "Not tested in game yet.") +
+                        " Use a copy of your save."
+                ))
+            },
+            confirmButton = {
+                TextButton({
+                    val before = e.snapshot()
+                    if (e.prepare(p)) {
+                        undo = before
+                        message = tr("Siap. Simpan, lalu bicara dengan ${p.npc}.", "Ready. Save, then talk to ${p.npc}.")
+                    } else message = tr("Gagal: inventaris penuh atau flag tidak ada.", "Failed: inventory full or flag missing.")
+                    revision++
+                    asking = null
+                }) { Text(tr("Siapkan", "Prepare")) }
+            },
+            dismissButton = { TextButton({ asking = null }) { Text(tr("Tidak", "Cancel")) } }
+        )
     }
 }

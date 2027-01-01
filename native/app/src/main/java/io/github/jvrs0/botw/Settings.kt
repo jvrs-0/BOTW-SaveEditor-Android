@@ -41,12 +41,12 @@ fun Settings(app: MainActivity, onRestore: () -> Unit, onClose: () -> Unit) {
                 Text(tr("Dibuat otomatis saat file dibuka. 20 terbaru disimpan di dalam app; yang diberi nama tidak terhapus otomatis.",
                     "Made automatically when a file is opened. The newest 20 are kept inside the app; named ones are never auto-deleted."),
                     style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onRestore, enabled = app.loaded != null && !app.busy) {
+                GlassOutlinedButton(onRestore, enabled = app.loaded != null && !app.busy) {
                     Text(tr("Kelola backup", "Manage backups"))
                 }
                 if (app.loaded == null) Text(tr("Buka file save dulu untuk mengelola backup.", "Open a save file first to manage backups."),
                     style = MaterialTheme.typography.bodySmall)
-                OutlinedButton({ exporter.launch("BOTW-backups.zip") }, enabled = count > 0 && !app.busy) {
+                GlassOutlinedButton({ exporter.launch("BOTW-backups.zip") }, enabled = count > 0 && !app.busy) {
                     Text(tr("Ekspor semua backup (ZIP)", "Export all backups (ZIP)"))
                 }
                 if (app.message.isNotEmpty()) Text(app.message, style = MaterialTheme.typography.bodySmall)

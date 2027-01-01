@@ -141,9 +141,19 @@ fun GlassChip(label: String, selected: Boolean = false, tint: Color = Color.Whit
     val color = if (selected) Cyan else tint
     Box(
         Modifier.heightIn(min = 44.dp).glass(RoundedCornerShape(22.dp), color, selected)
+            // chip terpilih diisi penuh supaya jelas berbeda
+            .background(if (selected) Cyan.copy(alpha = 0.85f) else Color.Transparent, RoundedCornerShape(22.dp))
             .clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = if (tint == Color.White) Color(0xFFE8F1F8) else tint, style = MaterialTheme.typography.labelLarge) }
+    ) { Text(label, color = if (selected) Color(0xFF081420) else if (tint == Color.White) Color(0xFFE8F1F8) else tint, style = MaterialTheme.typography.labelLarge) }
+}
+
+/** Tombol bergaris di dalam kartu, dengan gaya kaca. */
+@Composable
+fun GlassOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+                        content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    OutlinedButton(onClick, modifier.glass(shape), enabled = enabled, shape = shape, border = null, content = content)
 }
 
 enum class Glyph { OPEN, SAVE, SETTINGS, MINUS, PLUS, INFO, STATS, BAG, GLOBE, GEAR, HEART, SWORD, PIN }

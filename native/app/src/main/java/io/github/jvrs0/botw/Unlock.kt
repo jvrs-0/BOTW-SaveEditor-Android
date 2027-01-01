@@ -57,7 +57,7 @@ fun Unlock(game: GameData, e: Editor) {
                 style = MaterialTheme.typography.bodySmall)
         }
         item {
-            OutlinedButton({ unlock(dlc.flatten()) }, full, enabled = dlc.isNotEmpty()) {
+            GlassOutlinedButton({ unlock(dlc.flatten()) }, full, enabled = dlc.isNotEmpty()) {
                 Text(tr("Buka shrine DLC (${dlc.size})", "Unlock DLC shrines (${dlc.size})"))
             }
         }

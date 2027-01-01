@@ -343,7 +343,7 @@ private fun World(game: GameData, e: Editor) {
                 kinds.forEach { (kind, id, en, icon) ->
                     val name = tr(id, en)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton({
+                        GlassOutlinedButton({
                             run {
                                 val n = e.addPins(game.places(kind), icon.toInt(), limit.toIntOrNull()?.coerceIn(0, 100) ?: 0)
                                 "$n " + tr("pin ditambahkan", "pins added") + " ($name)"
@@ -358,7 +358,7 @@ private fun World(game: GameData, e: Editor) {
                         }) { Text(tr("Selesaikan semua", "Complete all")) }
                     }
                 }
-                OutlinedButton({ run { e.clearPins(); tr("Semua pin dihapus", "All pins cleared") } }, full) {
+                GlassOutlinedButton({ run { e.clearPins(); tr("Semua pin dihapus", "All pins cleared") } }, full) {
                     Text(tr("Hapus semua pin", "Clear all pins"))
                 }
             }

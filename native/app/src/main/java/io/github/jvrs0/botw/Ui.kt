@@ -101,7 +101,7 @@ fun Screen(app: MainActivity) {
                     when (section) {
                         0 -> Stats(app.game, file.editor)
                         1 -> Items(app, file.editor, category)
-                        2 -> if (quest) Quests(file.editor) else if (unlock) Unlock(app.game, file.editor) else if (shrines) Shrines(app.game, file.editor) else if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
+                        2 -> if (quest) Quests(app.game, file.editor) else if (unlock) Unlock(app.game, file.editor) else if (shrines) Shrines(app.game, file.editor) else if (horses) Horses(app.game, file.editor) else World(app.game, file.editor)
                         else -> Master(app.game, file.editor)
                     }
                 }

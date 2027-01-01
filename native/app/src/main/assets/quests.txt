@@ -1,0 +1,152 @@
+main;Follow the Sheikah Slate;FirstTower_Finish;FirstTower_Activated;0
+main;The Isolated Plateau;FindDungeon_Finish;FindDungeon_Activated;0
+main;Destroy Ganon;GanonQuest_Finished;GanonQuest_Activated;0
+main;Seek Out Impa;Find_Impa_Finish;Find_Impa_Activated;0
+main;Free the Divine Beasts;Find_4Relic_Finish;Find_4Relic_Activated;0
+main;Locked Mementos;CarryingBlueFireEXMini_Finish;CarryingBlueFireEXMini_Activated;0
+main;Captured Memories;PictureMemory_Finish;PictureMemory_Activated;0
+main;Forbidden City Entry;Drag_Hero_Finish;Drag_Hero_Activated;0
+main;The Hero's Sword;Get_MasterSword_Finish;Get_MasterSword_Activated;0
+main;Find the Fairy Fountain;FairyFountain_Finish;FairyFountain_Activated;0
+main;Reach Zora's Domain;GotoZoraVillage_Finish;GotoZoraVillage_Activated;0
+main;EX Champions' Ballad;BalladOfHeroes_Finish;BalladOfHeroes_Activated;1
+main;EX Champion Urbosa's Song;BalladOfHeroGerudo_Finish;BalladOfHeroGerudo_Activated;1
+main;EX Champion Daruk's Song;BalladOfHeroGoron_Finish;BalladOfHeroGoron_Activated;1
+main;EX Champion Mipha's Song;BalladOfHeroZora_Finish;BalladOfHeroZora_Activated;1
+main;EX Champion Revali's Song;BalladOfHeroRito_Finish;BalladOfHeroRito_Activated;1
+main;Divine Beast Vah Ruta;Water_Relic_Finished;Water_Relic_Activated;0
+main;Divine Beast Vah Rudania;Fire_Relic_Finished;Fire_Relic_Activated;0
+main;Divine Beast Vah Medoh;Wind_Relic_Finished;Wind_Relic_Activated;0
+main;Divine Beast Vah Naboris;Electric_Relic_Finished;Electric_Relic_Activated;0
+shrine;The Stolen Heirloom;StolenBook_Finish;StolenBook_Activated;0
+shrine;Into the Vortex;MacuseIseki_Finish;MacuseIseki_Activated;0
+shrine;A Fragmented Monument;SearchStone_Finish;SearchStone_Activated;0
+shrine;Watch Out for the Flowers;DontDamageFlower_Finish;DontDamageFlower_Activated;0
+shrine;Test of Will;Gaman_Finish;Gaman_Activated;0
+shrine;The Crowned Beast;Animal_Forest_Finish;Animal_Forest_Activated;0
+shrine;Secret of the Cedars;HatenoMini_ThreeTree_Finished;HatenoMini_ThreeTree_Activated;0
+shrine;The Spring of Wisdom;HatenoMini_WhiteDragon_Finish;HatenoMini_WhiteDragon_Activated;0
+shrine;The Cursed Statue;CursedStatue_Finish;CursedStatue_Activated;0
+shrine;Master of the Wind;Relief_Landing_Finish;Relief_Landing_Activated;0
+shrine;The Three Giant Brothers;Threebros_giant_Finish;Threebros_giant_Activated;0
+shrine;The Ceremonial Song;StatueofZora_Finish;StatueofZora_Activated;0
+shrine;The Two Rings;TwoWheels_Finish;TwoWheels_Activated;0
+shrine;The Eye of the Sandstorm;SandStorm_Finish;SandStorm_Activated;0
+shrine;Secret of the Snowy Peaks;SecretofObject_Finish;SecretofObject_Activated;0
+shrine;The Silent Swordswomen;MagneticFld_Finish;MagneticFld_Activated;0
+shrine;The Undefeated Champ;SunazarashiRace_Finish;SunazarashiRace_Activated;0
+shrine;The Desert Labyrinth;Desert_Maze_Finish;Desert_Maze_Activated;0
+shrine;The Seven Heroines;KnightDoll_Finish;KnightDoll_Activated;0
+shrine;The Perfect Drink;Gerudo_CarryIce_Finished;Gerudo_CarryIce_Activated;0
+shrine;Cliffside Etchings;SeekerEye_Finish;SeekerEye_Activated;0
+shrine;Under a Red Moon;BloodyMoonRelief_Finish;BloodyMoonRelief_Activated;0
+shrine;A Song of Storms;Thunder_Sword_Finish;Thunder_Sword_Activated;0
+shrine;Stranded on Eventide;NakedIsland_Finish;NakedIsland_Activated;0
+shrine;Trial of Second Sight;GodTree_Finish;GodTree_Activated;0
+shrine;The Lost Pilgrimage;FirstOhenro_Finish;FirstOhenro_Activated;0
+shrine;The Test of Wood;ShieldofKolog_Finish;ShieldofKolog_Activated;0
+shrine;Shrouded Shrine;DarkWoods_Finish;DarkWoods_Activated;0
+shrine;Trial of Thunder;FourJewel_Finish;FourJewel_Activated;0
+shrine;The Serpent's Jaws;MouthofDragon_Finish;MouthofDragon_Activated;0
+shrine;A Landscape of a Stable;MtMotelMini_Landscape_Finished;MtMotelMini_Landscape_Activated;0
+shrine;Guardian Slideshow;Remains_Fancier_Finish;Remains_Fancier_Activated;0
+shrine;The Skull's Eye;DokuroEye_Finish;DokuroEye_Activated;0
+shrine;The Spring of Power;HigakkareMini_RedDragon_Finish;HigakkareMini_RedDragon_Activated;0
+shrine;Trial of the Labyrinth;Solitary_Maze_Finish;Solitary_Maze_Activated;0
+shrine;Trial on the Cliff;Cliff_Maze_Finish;Cliff_Maze_Activated;0
+shrine;Recital at Warbler's Nest;Rito_BrosRock_Finish;Rito_BrosRock_Activated;0
+shrine;Sign of the Shadow;Shadow_Sign_Finish;Shadow_Sign_Activated;0
+shrine;The Ancient Rito Song;RitoSongMystery_Finished;RitoSongMystery_Activated;0
+shrine;A Brother's Roast;GoronsRock_Finish;GoronsRock_Activated;0
+shrine;The Gut Check Challenge;GoronCamp_Finish;GoronCamp_Activated;0
+shrine;The Bird in the Mountains;RitoRabitMountain_Finish;RitoRabitMountain_Activated;0
+side;Misko, the Great Bandit;MinamihateeluMini_touzoku_Finish;MinamihateeluMini_touzoku_Activated;0
+side;The Priceless Maracas;OldKorok_Help_Finish;OldKorok_Help_Activated;0
+side;Wild Horses;HutagoHatago_Ch_001_Finish;HutagoHatago_Ch_001_Activated;0
+side;Flown the Coop;Kakariko_Cha_003_Finish;Kakariko_Cha_003_Activated;0
+side;Arrows of Burning Heat;Kakariko_Ch_006_Finish;Kakariko_Ch_006_Activated;0
+side;Koko's Specialty;Kakariko_Ch_Cooking4_Finish;Kakariko_Ch_Cooking4_Activated;0
+side;Koko Cuisine;Kakariko_Ch_Cooking3_Finish;Kakariko_Ch_Cooking3_Activated;0
+side;Cooking with Koko;Kakariko_Ch_Cooking2_Finish;Kakariko_Ch_Cooking2_Activated;0
+side;Koko's Kitchen;Kakariko_Cha_001_Finish;Kakariko_Cha_001_Activated;0
+side;By Firefly's Light;Kakariko_Ch_004_Finish;Kakariko_Ch_004_Activated;0
+side;A Gift of Nightshade;FironeMini_HeartPond_Finish;FironeMini_HeartPond_Activated;0
+side;The Statue's Bargain;HatenoMini_DevilSeal_Finish;HatenoMini_DevilSeal_Activated;0
+side;Hylian Homeowner;HatenoMini_MyHome_Finish;HatenoMini_MyHome_Activated;0
+side;Hobbies of the Rich;UMiiMini_RichmansHobby_Finish;UMiiMini_RichmansHobby_Activated;0
+side;The Weapon Connoisseur;HatenoMini_WeaponMania_Finish;HatenoMini_WeaponMania_Activated;0
+side;A Gift for My Beloved;HatenoMini_LoveInsects_Finish;HatenoMini_LoveInsects_Activated;0
+side;The Sheep Rustlers;HatenoMini_GoatThief_Finished;HatenoMini_GoatThief_Activated;0
+side;Robbie's Research;HatenoMini_BlueFire_Finish;HatenoMini_BlueFire_Activated;0
+side;Slated for Upgrades;Hateno_SheikPad_PowerUp_Finish;Hateno_SheikPad_PowerUp_Activated;0
+side;Sunshroom Sensing;HatenoMini_CameraBoy_Finish;HatenoMini_CameraBoy_Activated;0
+side;The Hero's Cache;HateeluMini_Treasure_Finish;HateeluMini_Treasure_Activated;0
+side;From the Ground Up;UMiiMini_MakeVillage_Finish;UMiiMini_MakeVillage_Activated;0
+side;Playtime with Cottla;Kakariko_Ch_005_Finish;Kakariko_Ch_005_Activated;0
+side;Special Delivery;Bottle_Mes_Finish;Bottle_Mes_Activated;0
+side;Diving is Beauty!;ZoraMini_DiveChallenge_Finish;ZoraMini_DiveChallenge_Activated;0
+side;Lynel Safari;RinelSearch_Finish;RinelSearch_Activated;0
+side;Frog Catching;Zora_FlogMini_Finish;Zora_FlogMini_Activated;0
+side;The Giant of Ralis Pond;Giant_ZoraMini_Finish;Giant_ZoraMini_Activated;0
+side;Luminous Stone Gathering;ZoraMini_HarvestingStone_Finish;ZoraMini_HarvestingStone_Activated;0
+side;A Wife Washed Away;ZoraMini_FlowedWife_Finish;ZoraMini_FlowedWife_Activated;0
+side;Riverbed Reward;isso_treasure_mini_Finish;isso_treasure_mini_Activated;0
+side;Zora Stone Monuments;ZoraMini_ReliefSearch_Finish;ZoraMini_ReliefSearch_Activated;0
+side;The Eighth Heroine;Gerudo_Ch_SnowMT_Finish;Gerudo_Ch_SnowMT_Activated;0
+side;Good-Sized Horse;Gerudo_HorseBuyer_Finish;Gerudo_HorseBuyer_Activated;0
+side;Missing in Action;OneHundred_Finish;OneHundred_Activated;0
+side;Rushroom Rush!;Gerudo_tsukamidake_Finish;Gerudo_tsukamidake_Activated;0
+side;An Ice Guy;Oasis_Drug_Challenge_Finish;Oasis_Drug_Challenge_Activated;0
+side;Tools of the Trade;GerudoMiniJewel_Finished;GerudoMiniJewel_Activated;0
+side;The Secret Club's Secret;Gerudo_Ch_SecretClub_Finish;Gerudo_Ch_SecretClub_Activated;0
+side;Medicinal Molduga;Gerudo_Ch_SandWarm_Finish;Gerudo_Ch_SandWarm_Activated;0
+side;A Gift for the Great Fairy;TabantaBridgeMini_Sundial_Finish;TabantaBridgeMini_Sundial_Activated;0
+side;The Thunder Helm;Gerudo_Ch_Helmet_Finish;Gerudo_Ch_Helmet_Activated;0
+side;The Mystery Polluter;Gerudo_Ch_Poison_Finish;Gerudo_Ch_Poison_Activated;0
+side;The Search for Barta;Gerudo_Ch_FindingValetta_Finish;Gerudo_Ch_FindingValetta_Activated;0
+side;What's for Dinner?;UotoriMini_RecipeSea_Finish;UotoriMini_RecipeSea_Activated;0
+side;Sunken Treasure;UotoriMini_SinkTreasure_Finish;UotoriMini_SinkTreasure_Activated;0
+side;Take Back the Sea;UotoriMini_RecoverBay_Finish;UotoriMini_RecoverBay_Activated;0
+side;Thunder Magnet;FironeMini_TerribleThunder_Finish;FironeMini_TerribleThunder_Activated;0
+side;The Korok Trials;KorokMini_KorokShiren_Finish;KorokMini_KorokShiren_Activated;0
+side;A Freezing Rod;KorokMini_RodShiren_Finish;KorokMini_RodShiren_Activated;0
+side;Legendary Rabbit Trial;KorokMini_UMAShiren_Finish;KorokMini_UMAShiren_Activated;0
+side;Leviathan Bones;MarittaMini_BigWhales_Finish;MarittaMini_BigWhales_Activated;0
+side;Balloon Flight;HyrulePlainMini_Balloon_Finish;HyrulePlainMini_Balloon_Activated;0
+side;The Royal White Stallion;HyruleDepthMini_WhiteHorse_Finish;HyruleDepthMini_WhiteHorse_Activated;0
+side;A Rare Find;Carnivorous_Boy_Finish;Carnivorous_Boy_Activated;0
+side;My Hero;My_Hero_Finish;My_Hero_Activated;0
+side;Little Sister's Big Request;MinakkareMini_Dragonfly_Finish;MinakkareMini_Dragonfly_Activated;0
+side;A Shady Customer;HigakkareMini_StrangeMan_Finish;HigakkareMini_StrangeMan_Activated;0
+side;Hunt for the Giant Horse;FironeMini_GiantHorse_Finish;FironeMini_GiantHorse_Activated;0
+side;The Horseback Hoodlums;FironeMini_HorseEnemy_Finish;FironeMini_HorseEnemy_Activated;0
+side;The Forgotten Sword;Gerudo_Ch_SnowBoots_Finish;Gerudo_Ch_SnowBoots_Activated;0
+side;Curry for What Ails You;RitoUmayadoMini_HotRecipe_Finish;RitoUmayadoMini_HotRecipe_Activated;0
+side;The Apple of My Eye;RitoMini_Cook_Finish;RitoMini_Cook_Activated;0
+side;The Spark of Romance;RitoMini_Flint_Finish;RitoMini_Flint_Activated;0
+side;A Parent's Love;UMiiMini_GiveCake_Finish;UMiiMini_GiveCake_Activated;0
+side;Find Kheel;Rito_KeelSearch_Finish;Rito_KeelSearch_Activated;0
+side;Face the Frost Talus;RitoMini_IceGolem_Finish;RitoMini_IceGolem_Activated;0
+side;The Royal Guard's Gear;RiversideMini_CastleWeapon_Finish;RiversideMini_CastleWeapon_Activated;0
+side;A Royal Recipe;RiversideMini_RoyalRecipe_Finish;RiversideMini_RoyalRecipe_Activated;0
+side;Fireproof Lizard Roundup;SanrokuMini_Lizard_Finish;SanrokuMini_Lizard_Activated;0
+side;The Road to Respect;GoronCityMini_BeatGolem_Finish;GoronCityMini_BeatGolem_Activated;0
+side;Death Mountain's Secret;GoronMini_WallCrackTBox_Finish;GoronMini_WallCrackTBox_Activated;0
+side;The Jewel Trade;GoronMini_ImportGem_Finish;GoronMini_ImportGem_Activated;0
+side;Stalhorse: Pictured!;SetugenUmayadoMini_Umahonephoto_Finish;SetugenUmayadoMini_Umahonephoto_Activated;0
+side;Riddles of Hyrule;KorokMini_RiddleShiren_Finish;KorokMini_RiddleShiren_Activated;0
+side;A Gift from the Monks;CompleteDungeon_Finish;CompleteDungeon_Activated;0
+side;EX Trial of the Sword;100enemy_Finish;100enemy_Activated;1
+side;EX Ancient Horse Rumors;TreasureHunt03_Finish;TreasureHunt03_Activated;1
+side;EX Royal Guard Rumors;TreasureHunt04_Finish;TreasureHunt04_Activated;1
+side;EX Treasure: Merchant Hood;TreasureHunt_touzoku05_Finish;TreasureHunt_touzoku05_Activated;1
+side;EX Treasure: Garb of Winds;TreasureHunt_touzoku06_Finish;TreasureHunt_touzoku06_Activated;1
+side;EX Treasure: Usurper King;TreasureHunt_touzoku07_Finish;TreasureHunt_touzoku07_Activated;1
+side;EX Treasure: Dark Armor;TreasureHunt_touzoku08_Finish;TreasureHunt_touzoku08_Activated;1
+side;EX Strange Mask Rumors;TreasureHunt01_Finish;TreasureHunt01_Activated;1
+side;EX Teleportation Rumors;TreasureHunt02_Finish;TreasureHunt02_Activated;1
+side;EX Treasure: Ancient Mask;TreasureHunt_touzoku01_Finish;TreasureHunt_touzoku01_Activated;1
+side;EX Treasure: Fairy Clothes;TreasureHunt_touzoku03_Finish;TreasureHunt_touzoku03_Activated;1
+side;EX Treasure: Twilight Relic;TreasureHunt_touzoku02_Finish;TreasureHunt_touzoku02_Activated;1
+side;EX Treasure: Phantasma;TreasureHunt_touzoku04_Finish;TreasureHunt_touzoku04_Activated;1
+side;[Xenoblade Chronicles 2];bf2_collabo_Finish;bf2_collabo_Activated;1

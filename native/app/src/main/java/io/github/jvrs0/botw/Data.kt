@@ -59,6 +59,12 @@ class GameData(private val context: Context) {
             }.toList()
         }
     }
+    /** Quest: kategori, judul, dan flag status. */
+    val quests by lazy {
+        context.assets.open("quests.txt").bufferedReader().useLines { lines ->
+            lines.map { it.split(';') }.map { p -> Quest(p[0], p[1], p[2], p[3], p[4] == "1") }.toList()
+        }
+    }
     /** Data editor master (besar): akses pertama harus dari thread latar. */
     val master by lazy {
         context.assets.open("master.txt").bufferedReader().useLines { lines ->

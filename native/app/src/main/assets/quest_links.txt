@@ -1,0 +1,47 @@
+Flown the Coop;Seek Out Impa;;
+Arrows of Burning Heat;Seek Out Impa;;
+Slated for Upgrades;Locked Mementos;;
+Sunshroom Sensing;Locked Mementos;;
+The Eighth Heroine;Locked Mementos;;
+The Forgotten Sword;Locked Mementos;The Eighth Heroine;
+Leviathan Bones;Locked Mementos;;
+Stalhorse: Pictured!;Locked Mementos;;
+Special Delivery;Divine Beast Vah Ruta;;
+Diving is Beauty!;Divine Beast Vah Ruta;;
+Lynel Safari;Divine Beast Vah Ruta;;
+Frog Catching;Divine Beast Vah Ruta;;
+The Giant of Ralis Pond;Divine Beast Vah Ruta;;
+Luminous Stone Gathering;Divine Beast Vah Ruta;;
+A Wife Washed Away;Divine Beast Vah Ruta;;
+Zora Stone Monuments;Divine Beast Vah Ruta;;
+The Jewel Trade;Divine Beast Vah Rudania;;
+Find Kheel;Divine Beast Vah Medoh;;
+Face the Frost Talus;Divine Beast Vah Medoh;;
+The Thunder Helm;Divine Beast Vah Naboris;;
+The Mystery Polluter;Divine Beast Vah Naboris;The Thunder Helm;
+The Search for Barta;Divine Beast Vah Naboris;The Thunder Helm;
+Cooking with Koko;;Koko's Kitchen;
+Koko Cuisine;;Cooking with Koko;
+Koko's Specialty;;Koko Cuisine;
+The Korok Trials;;;IsPlayed_Demo104_0
+A Freezing Rod;;;IsPlayed_Demo104_0
+EX Trial of the Sword;;;DLC1
+EX Strange Mask Rumors;;;DLC1
+EX Teleportation Rumors;;;DLC1
+EX Treasure: Ancient Mask;;;DLC1
+EX Treasure: Fairy Clothes;;;DLC1
+EX Treasure: Twilight Relic;;;DLC1
+EX Treasure: Phantasma;;;DLC1
+EX Ancient Horse Rumors;;;DLC2
+EX Royal Guard Rumors;;;DLC2
+EX Treasure: Merchant Hood;;;DLC2
+EX Treasure: Garb of Winds;;;DLC2
+EX Treasure: Usurper King;;;DLC2
+EX Treasure: Dark Armor;;;DLC2
+A Fragmented Monument;Locked Mementos;;
+Guardian Slideshow;Locked Mementos;;
+The Ceremonial Song;Divine Beast Vah Ruta;;
+Recital at Warbler's Nest;Divine Beast Vah Medoh;;
+The Ancient Rito Song;Divine Beast Vah Medoh;;
+The Undefeated Champ;Divine Beast Vah Naboris;;
+The Stolen Heirloom;;By Firefly's Light;
